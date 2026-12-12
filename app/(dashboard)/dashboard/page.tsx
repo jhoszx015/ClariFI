@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Progress } from '@/components/ui/progress'
 import { Badge } from '@/components/ui/badge'
 import { useFinanceStore } from '@/lib/store/finance-store'
+import { useCoachRecommendations } from '@/lib/analytics/use-coach-recommendations'
 import { useAuthStore } from '@/lib/store/auth-store'
 import { categoryConfig } from '@/lib/data/mock-data'
 import { cn } from '@/lib/utils'
@@ -52,7 +53,7 @@ export default function DashboardPage() {
   const transactions = useFinanceStore((state) => state.transactions)
   const goals = useFinanceStore((state) => state.goals)
   const alerts = useFinanceStore((state) => state.alerts)
-  const recommendations = useFinanceStore((state) => state.recommendations)
+  const { active: activeRecommendations } = useCoachRecommendations()
   const dashboardSummary = useFinanceStore((state) => state.dashboardSummary)
   const getMonthlyInsights = useFinanceStore((state) => state.getMonthlyInsights)
   const recordBehaviorSnapshot = useFinanceStore((state) => state.recordBehaviorSnapshot)
@@ -71,7 +72,7 @@ export default function DashboardPage() {
     () => transactionAlerts.filter((a) => !a.isRead).slice(0, 3),
     [transactionAlerts],
   )
-  const topRecommendation = recommendations.find((r) => !r.isActioned && r.priority === 'high')
+  const topRecommendation = activeRecommendations.find((r) => r.priority === 'high')
   const firstName = userName?.split(' ')[0] || 'Usuário'
 
   const spendingPressurePct =

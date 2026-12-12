@@ -114,6 +114,14 @@ export default function InvestimentosPage() {
         <p className="mt-1 text-muted-foreground">
           Evolução da carteira, comparação com benchmark e alocação — com filtro por período.
         </p>
+        {hasInvestments && usesSimulatedHistory && (
+          <p className="mt-3 rounded-md border border-warning/40 bg-warning/5 px-3 py-2 text-sm text-muted-foreground">
+            <span className="font-medium text-foreground">Atenção:</span> o ClariFI ainda não guarda o histórico
+            mensal da sua carteira. O valor atual vem de Contas, mas a evolução, a rentabilidade e a comparação
+            com o benchmark são <span className="font-medium text-foreground">ilustrativas</span>, não o seu
+            desempenho real.
+          </p>
+        )}
       </div>
 
       {hasInvestments ? (
@@ -132,7 +140,7 @@ export default function InvestimentosPage() {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
-                Rentabilidade ({metrics.periodLabel})
+                Rentabilidade ({metrics.periodLabel}){usesSimulatedHistory ? ' · ilustrativa' : ''}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -153,7 +161,9 @@ export default function InvestimentosPage() {
           </Card>
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">vs. Benchmark</CardTitle>
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                vs. Benchmark{usesSimulatedHistory ? ' · ilustrativo' : ''}
+              </CardTitle>
             </CardHeader>
             <CardContent>
               <p
@@ -196,7 +206,11 @@ export default function InvestimentosPage() {
         <Card className="border-primary/15 bg-primary/5">
           <CardHeader className="pb-2">
             <CardTitle className="text-base">Insights</CardTitle>
-            <CardDescription>Leitura automática com base no período selecionado</CardDescription>
+            <CardDescription>
+              {usesSimulatedHistory
+                ? 'Leitura automática do histórico ilustrativo — use apenas como exemplo'
+                : 'Leitura automática com base no período selecionado'}
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2 text-sm text-muted-foreground">
             {chartInsights.map((t, i) => (

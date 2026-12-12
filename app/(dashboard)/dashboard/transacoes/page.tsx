@@ -221,8 +221,8 @@ function TransactionsPageContent() {
         <div>
           <h1 className="text-2xl font-bold text-foreground md:text-3xl">Transações</h1>
           <p className="text-muted-foreground">
-            Histórico e categorias. Com contas conectadas (Open Finance), a categorização automática organiza
-            seus gastos para o dashboard e as notificações de entradas e saídas.
+            Histórico e categorias. Cada lançamento que você registra alimenta o painel, os alertas de
+            entradas e saídas e as análises de consumo.
           </p>
         </div>
         <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>

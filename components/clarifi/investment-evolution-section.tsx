@@ -32,7 +32,13 @@ export function InvestmentEvolutionSection({
           </CardTitle>
           <CardDescription>
             Valor total da carteira ao longo do tempo, com comparação ao benchmark CDI+.
-            {isSimulated ? ' Histórico ilustrativo com base no valor cadastrado em Contas.' : ''}
+            {isSimulated ? (
+              <span className="font-medium text-foreground">
+                {' '}
+                Histórico ilustrativo (não é o seu desempenho real), escalado a partir do valor cadastrado em
+                Contas.
+              </span>
+            ) : null}
           </CardDescription>
         </div>
         <Tabs value={range} onValueChange={(v) => onRangeChange(v as InvestmentChartRange)}>

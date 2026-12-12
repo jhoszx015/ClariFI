@@ -420,7 +420,7 @@ export function LandingPageView() {
                     <span className="text-xl font-bold text-foreground">ClariFI</span>
                   </div>
                   <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted-foreground">
-                    Sistema de inteligência financeira comportamental: Open Finance, diagnóstico, alertas e travas
+                    Sistema de inteligência financeira comportamental: diagnóstico, alertas e travas
                     para mudar hábitos — não apenas registrar gastos.
                   </p>
                 </div>

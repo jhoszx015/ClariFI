@@ -24,7 +24,7 @@ export const BEHAVIORAL_PROFILES: Record<
       'O gasto foge do planejado com frequência: mês a mês fica difícil fechar as contas ou manter limites. O problema é menos “um impulso” e mais o conjunto do comportamento fora de controle.',
     strengths: ['Consciência de que precisa mudar e busca de ferramentas', 'Potencial de virada com travas e alertas'],
     risks: ['Endividamento ou uso do limite do cartão', 'Falta de sobra no fim do mês', 'Ciclo de culpa e novo gasto'],
-    recommendations: ['Configure limites mensais por categoria e acompanhe no dashboard', 'Conecte contas (Open Finance) para ver o real', 'Combine coach financeiro com metas pequenas e vencedoras'],
+    recommendations: ['Configure limites mensais por categoria e acompanhe no dashboard', 'Cadastre suas contas e saldos em Contas para ver o quadro real', 'Combine coach financeiro com metas pequenas e vencedoras'],
   },
   desatento: {
     title: 'Desatento',
