@@ -25,14 +25,8 @@ type Props = {
 
 const emptyForm = {
   name: '',
-  cardNumber: '',
-  cvc: '',
+  lastFourDigits: '',
   expiry: '',
-}
-
-function formatCardNumberInput(value: string) {
-  const digits = value.replace(/\D/g, '').slice(0, 19)
-  return digits.replace(/(\d{4})(?=\d)/g, '$1 ').trim()
 }
 
 function formatExpiryInput(value: string) {
@@ -47,9 +41,8 @@ function isValidExpiry(expiry: string) {
   return mm >= 1 && mm <= 12
 }
 
-export function maskCardNumber(cardNumber: string) {
-  const digits = cardNumber.replace(/\D/g, '')
-  const last4 = digits.slice(-4).padStart(4, '•')
+export function maskCardNumber(lastFourDigits: string) {
+  const last4 = lastFourDigits.replace(/\D/g, '').slice(-4).padStart(4, '•')
   return `•••• •••• •••• ${last4}`
 }
 
@@ -64,8 +57,7 @@ export function CreditCardAddDialog({ open, onOpenChange, editingCard }: Props) 
     if (editingCard) {
       setForm({
         name: editingCard.name,
-        cardNumber: formatCardNumberInput(editingCard.cardNumber),
-        cvc: editingCard.cvc,
+        lastFourDigits: editingCard.lastFourDigits,
         expiry: editingCard.expiry,
       })
     } else {
@@ -81,14 +73,9 @@ export function CreditCardAddDialog({ open, onOpenChange, editingCard }: Props) 
       toast.error('Informe o nome do cartão.')
       return
     }
-    const cardDigits = form.cardNumber.replace(/\D/g, '')
-    if (cardDigits.length < 13 || cardDigits.length > 19) {
-      toast.error('Informe um número de cartão válido.')
-      return
-    }
-    const cvcDigits = form.cvc.replace(/\D/g, '')
-    if (cvcDigits.length < 3 || cvcDigits.length > 4) {
-      toast.error('Informe um CVC válido (3 ou 4 dígitos).')
+    const last4 = form.lastFourDigits.replace(/\D/g, '')
+    if (last4.length !== 4) {
+      toast.error('Informe os 4 últimos dígitos do cartão.')
       return
     }
     if (!isValidExpiry(form.expiry)) {
@@ -98,8 +85,7 @@ export function CreditCardAddDialog({ open, onOpenChange, editingCard }: Props) 
 
     const payload = {
       name: form.name.trim(),
-      cardNumber: cardDigits,
-      cvc: cvcDigits,
+      lastFourDigits: last4,
       expiry: form.expiry,
     }
 
@@ -130,7 +116,8 @@ export function CreditCardAddDialog({ open, onOpenChange, editingCard }: Props) 
             {editingCard ? 'Editar cartão' : 'Adicionar cartão de crédito'}
           </DialogTitle>
           <DialogDescription>
-            Preencha os dados do cartão: nome, número, CVC e validade.
+            Informe um apelido, os 4 últimos dígitos e a validade. Por segurança, o ClariFI nunca pede o
+            número completo nem o CVC.
           </DialogDescription>
         </DialogHeader>
 
@@ -146,33 +133,21 @@ export function CreditCardAddDialog({ open, onOpenChange, editingCard }: Props) 
             />
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="cc-number">Número do cartão</Label>
-            <Input
-              id="cc-number"
-              inputMode="numeric"
-              autoComplete="cc-number"
-              placeholder="0000 0000 0000 0000"
-              value={form.cardNumber}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, cardNumber: formatCardNumberInput(e.target.value) }))
-              }
-            />
-          </div>
-
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="cc-cvc">CVC</Label>
+              <Label htmlFor="cc-last4">4 últimos dígitos</Label>
               <Input
-                id="cc-cvc"
-                type="password"
+                id="cc-last4"
                 inputMode="numeric"
-                autoComplete="cc-csc"
+                autoComplete="off"
                 maxLength={4}
-                placeholder="123"
-                value={form.cvc}
+                placeholder="1234"
+                value={form.lastFourDigits}
                 onChange={(e) =>
-                  setForm((f) => ({ ...f, cvc: e.target.value.replace(/\D/g, '').slice(0, 4) }))
+                  setForm((f) => ({
+                    ...f,
+                    lastFourDigits: e.target.value.replace(/\D/g, '').slice(0, 4),
+                  }))
                 }
               />
             </div>
@@ -181,7 +156,7 @@ export function CreditCardAddDialog({ open, onOpenChange, editingCard }: Props) 
               <Input
                 id="cc-expiry"
                 inputMode="numeric"
-                autoComplete="cc-exp"
+                autoComplete="off"
                 placeholder="MM/AA"
                 maxLength={5}
                 value={form.expiry}

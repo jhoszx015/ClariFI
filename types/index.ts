@@ -77,9 +77,11 @@ export interface CreditCardAccount {
   id: string
   /** Nome impresso no cartão ou apelido escolhido pelo usuário. */
   name: string
-  /** Número completo (apenas dígitos). */
-  cardNumber: string
-  cvc: string
+  /**
+   * Apenas os 4 últimos dígitos, para identificar o cartão na tela.
+   * Por segurança o app nunca guarda o número completo nem o CVC.
+   */
+  lastFourDigits: string
   /** Validade no formato MM/AA. */
   expiry: string
   createdAt: Date

@@ -209,7 +209,7 @@ export default function CartaoCreditoPage() {
           <CardTitle className="text-base">Meus cartões</CardTitle>
           <CardDescription>
             {creditCards.length === 0
-              ? 'Cadastre seu cartão com nome, número, CVC e validade.'
+              ? 'Cadastre seu cartão com apelido, 4 últimos dígitos e validade.'
               : `${creditCards.length} cartão${creditCards.length > 1 ? 'ões' : ''} cadastrado${creditCards.length > 1 ? 's' : ''}`}
           </CardDescription>
         </CardHeader>
@@ -220,7 +220,7 @@ export default function CartaoCreditoPage() {
               <div>
                 <p className="font-medium text-foreground">Nenhum cartão cadastrado</p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Informe nome, número do cartão, CVC e validade.
+                  Informe apelido, 4 últimos dígitos e validade.
                 </p>
               </div>
               <Button
@@ -245,7 +245,7 @@ export default function CartaoCreditoPage() {
                   <div className="min-w-0">
                     <p className="font-medium text-foreground">{card.name}</p>
                     <p className="mt-0.5 font-mono text-sm text-muted-foreground">
-                      {maskCardNumber(card.cardNumber)}
+                      {maskCardNumber(card.lastFourDigits)}
                     </p>
                     <p className="mt-0.5 text-xs text-muted-foreground">Validade {card.expiry}</p>
                   </div>

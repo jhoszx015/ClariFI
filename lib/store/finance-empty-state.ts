@@ -1,6 +1,9 @@
 import type { HouseholdMember, AccountBucketsState, AssetBucketKey } from '@/types'
 import { DEFAULT_BUCKET_ORDER } from '@/types'
 
+/** Limite padrão do cartão principal (R$) para contas sem configuração. */
+export const DEFAULT_CREDIT_CARD_LIMIT = 5000
+
 export function createEmptyAccountBuckets(): AccountBucketsState {
   return { cash: [], investments: [], vehicles: [], real_estate: [], other: [] }
 }
@@ -37,6 +40,10 @@ export type EmptyFinanceDataFields = {
   accountBuckets: AccountBucketsState
   bucketOrder: AssetBucketKey[]
   budgetBudgetedByLineId: Record<string, number>
+  creditCardLimit: number
+  creditCards: []
+  expectedMonthlyIncome: number
+  invoicePaidMonths: []
 }
 
 export function createEmptyFinanceDataFields(): EmptyFinanceDataFields {
@@ -58,5 +65,9 @@ export function createEmptyFinanceDataFields(): EmptyFinanceDataFields {
     accountBuckets: createEmptyAccountBuckets(),
     bucketOrder: [...DEFAULT_BUCKET_ORDER],
     budgetBudgetedByLineId: {},
+    creditCardLimit: DEFAULT_CREDIT_CARD_LIMIT,
+    creditCards: [],
+    expectedMonthlyIncome: 0,
+    invoicePaidMonths: [],
   }
 }
