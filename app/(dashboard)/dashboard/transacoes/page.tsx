@@ -45,6 +45,7 @@ import {
   Repeat,
   Pause,
   Play,
+  FileUp,
 } from 'lucide-react'
 import Link from 'next/link'
 import { buildTransactionPageInsights } from '@/lib/analytics/transaction-page-insights'
@@ -324,6 +325,13 @@ function TransactionsPageContent() {
             entradas e saídas e as análises de consumo.
           </p>
         </div>
+        <div className="flex flex-wrap gap-2">
+        <Button asChild variant="outline" className="gap-2">
+          <Link href="/dashboard/importar">
+            <FileUp className="h-4 w-4" />
+            Importar extrato
+          </Link>
+        </Button>
         <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
           <DialogTrigger asChild>
             <Button className="gap-2">
@@ -480,6 +488,7 @@ function TransactionsPageContent() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
 
       {/* Summary Cards */}

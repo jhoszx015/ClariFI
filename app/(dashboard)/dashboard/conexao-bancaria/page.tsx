@@ -13,7 +13,8 @@ import { resolveBankLogoUrl } from '@/lib/data/bank-logos'
 import { AlertTriangle, ArrowRight, Building2, Clock, FileUp, Landmark, Receipt, Trash2 } from 'lucide-react'
 
 /**
- * Conexão bancária — ainda não disponível.
+ * Conexão bancária (Open Finance) — ainda não disponível. A importação de extratos OFX/CSV
+ * fica em /dashboard/importar.
  *
  * Versões anteriores simulavam uma conexão Open Finance e geravam saldos aleatórios.
  * Esta página não cria mais conexões: mostra o que está planejado, aponta os caminhos
@@ -37,8 +38,8 @@ export default function BankConnectionPage() {
           </Badge>
         </div>
         <p className="text-muted-foreground">
-          A importação automática de extratos ainda não está disponível. Enquanto isso, registre suas
-          movimentações e saldos manualmente.
+          A conexão automática com bancos ainda não está disponível. Você pode importar o extrato do seu
+          banco em arquivo (OFX ou CSV) ou registrar movimentações e saldos manualmente.
         </p>
       </div>
 
@@ -90,6 +91,19 @@ export default function BankConnectionPage() {
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2">
           <Link
+            href="/dashboard/importar"
+            className="flex items-center gap-3 rounded-lg border border-primary/40 bg-primary/5 p-4 transition-colors hover:border-primary/60 hover:bg-primary/10 sm:col-span-2"
+          >
+            <FileUp className="h-5 w-5 text-primary" />
+            <div className="flex-1">
+              <p className="font-medium">Importar extrato (OFX ou CSV)</p>
+              <p className="text-xs text-muted-foreground">
+                Exporte o extrato no app do seu banco e traga os lançamentos de uma vez
+              </p>
+            </div>
+            <ArrowRight className="h-4 w-4 text-muted-foreground" />
+          </Link>
+          <Link
             href="/dashboard/transacoes"
             className="flex items-center gap-3 rounded-lg border border-border/50 p-4 transition-colors hover:border-primary/50 hover:bg-muted/50"
           >
@@ -121,8 +135,8 @@ export default function BankConnectionPage() {
             <CardTitle>Planejado</CardTitle>
           </div>
           <CardDescription>
-            Estamos avaliando a importação de extratos (OFX/CSV) e, no futuro, Open Finance. Nenhuma
-            instituição está conectada ao ClariFI no momento.
+            A conexão direta com bancos (Open Finance) não está disponível. Nenhuma instituição está
+            conectada ao ClariFI no momento.
           </CardDescription>
         </CardHeader>
         <CardContent>
