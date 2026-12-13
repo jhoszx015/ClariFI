@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { useFinanceStore } from '@/lib/store/finance-store'
+import { useCoachRecommendations } from '@/lib/analytics/use-coach-recommendations'
 import { DashboardPanelBack } from '@/components/clarifi/dashboard-panel-back'
 import { useAiAssistant } from '@/components/clarifi/ai-assistant-context'
 import { useAuthStore } from '@/lib/store/auth-store'
@@ -37,14 +38,12 @@ const priorityStyles = {
 export default function CoachPage() {
   const { setOpen: openAiAssistant } = useAiAssistant()
   const user = useAuthStore((state) => state.user)
-  const recommendations = useFinanceStore((state) => state.recommendations)
+  const { active: activeRecommendations, completed: completedRecommendations } = useCoachRecommendations()
   const markRecommendationActioned = useFinanceStore((state) => state.markRecommendationActioned)
   const alerts = useFinanceStore((state) => state.alerts)
   const goals = useFinanceStore((state) => state.goals)
   const dashboardSummary = useFinanceStore((state) => state.dashboardSummary)
   
-  const activeRecommendations = recommendations.filter((r) => !r.isActioned)
-  const completedRecommendations = recommendations.filter((r) => r.isActioned)
   
   const profile = user?.behavioralProfile
   const hasProfile = profile !== undefined
@@ -277,7 +276,7 @@ export default function CoachPage() {
                       <div className="mt-3 flex items-center gap-2">
                         <Button
                           size="sm"
-                          onClick={() => markRecommendationActioned(rec.id)}
+                          onClick={() => markRecommendationActioned(rec)}
                           className="gap-1"
                         >
                           <CheckCircle className="h-4 w-4" />

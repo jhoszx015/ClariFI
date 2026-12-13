@@ -70,7 +70,6 @@ import { DashboardPanelBack } from '@/components/clarifi/dashboard-panel-back'
 import {
   ChevronRight,
   Plus,
-  RefreshCw,
   Sparkles,
   ChevronUp,
   ChevronDown,
@@ -446,10 +445,6 @@ export function ContasMonarchView() {
     toast.success('Conta removida')
   }
 
-  const handleRefresh = () => {
-    toast.success('Contas atualizadas', { description: 'Sincronização simulada concluída.' })
-  }
-
   const handleAdd = () => {
     const amt = parseMoneyBr(newAmount)
     if (!newName.trim() || !Number.isFinite(amt)) {
@@ -504,10 +499,6 @@ export function ContasMonarchView() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="outline" size="sm" className="gap-2" onClick={handleRefresh}>
-              <RefreshCw className="h-4 w-4" />
-              Atualizar tudo
-            </Button>
             <Button type="button" size="sm" className="gap-2 shadow-sm" onClick={() => setAddOpen(true)}>
               <Plus className="h-4 w-4" />
               Adicionar conta

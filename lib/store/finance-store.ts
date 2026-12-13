@@ -35,7 +35,6 @@ import {
 } from '@/lib/store/finance-store-utils'
 import {
   inferBankInstitutionId,
-  logoUrlForNewConnection,
   resolveBankLogoUrl,
 } from '@/lib/data/bank-logos'
 
@@ -188,12 +187,12 @@ interface FinanceState {
   ensureIntelligentAlerts: (referenceDate?: Date) => void
   
   // Recommendation actions
-  markRecommendationActioned: (id: string) => void
+  /** Registra uma recomendação do Coach como feita (as recomendações em si são calculadas dos dados). */
+  markRecommendationActioned: (recommendation: CoachRecommendation) => void
   
   // Bank connection actions
-  connectBank: (bankId: string, bankName: string) => void
+  /** Remove conexões simuladas salvas por versões antigas (não há conexão real disponível). */
   disconnectBank: (id: string) => void
-  syncBank: (id: string) => void
   
   // Consumption control actions
   toggleRestriction: (id: string) => void
@@ -606,42 +605,19 @@ export const useFinanceStore = create<FinanceState>()(
       },
 
       // Recommendation actions
-      markRecommendationActioned: (id) => {
+      markRecommendationActioned: (recommendation) => {
         set((state) => ({
-          recommendations: state.recommendations.map((r) =>
-            r.id === id ? { ...r, isActioned: true } : r
-          ),
+          recommendations: [
+            { ...recommendation, isActioned: true, createdAt: new Date() },
+            ...state.recommendations.filter((r) => r.id !== recommendation.id),
+          ].slice(0, 50),
         }))
       },
 
       // Bank connection actions
-      connectBank: (bankId, bankName) => {
-        const newConnection: BankConnection = {
-          id: String(Date.now()),
-          bankInstitutionId: bankId,
-          bankName,
-          bankLogo: logoUrlForNewConnection(bankId, bankName),
-          accountType: 'checking',
-          lastSync: new Date(),
-          isConnected: true,
-          balance: Math.random() * 10000 + 1000,
-        }
-        set((state) => ({
-          bankConnections: [...state.bankConnections, newConnection],
-        }))
-      },
-
       disconnectBank: (id) => {
         set((state) => ({
           bankConnections: state.bankConnections.filter((b) => b.id !== id),
-        }))
-      },
-
-      syncBank: (id) => {
-        set((state) => ({
-          bankConnections: state.bankConnections.map((b) =>
-            b.id === id ? { ...b, lastSync: new Date() } : b
-          ),
         }))
       },
 

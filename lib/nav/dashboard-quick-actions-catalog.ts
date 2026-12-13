@@ -28,7 +28,7 @@ const DESCRIPTION_BY_HREF: Record<string, string> = {
   '/dashboard/coach': 'Recomendações inteligentes',
   '/dashboard/assistente-ia': 'Perguntas em linguagem natural',
   '/dashboard/controle': 'Limites e alertas',
-  '/dashboard/conexao-bancaria': 'Open finance e importação',
+  '/dashboard/conexao-bancaria': 'Em breve: importação de extratos',
 }
 
 const ACCENT_BY_HREF: Record<string, string> = {

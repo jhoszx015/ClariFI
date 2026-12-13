@@ -3,10 +3,23 @@
  * Sem chave configurada, retorna aviso honesto — sem respostas simuladas.
  */
 
+/** Mesmo limite aplicado no servidor. */
+export const ASSISTANT_MAX_MESSAGE_CHARS = 2000
+
+const ERROR_MESSAGES: Record<string, string> = {
+  not_configured: 'O assistente de IA está em configuração. Em breve disponível.',
+  rate_limited: 'Muitas perguntas em pouco tempo. Aguarde um minuto e tente de novo.',
+  upstream_busy: 'O assistente está sobrecarregado agora. Tente novamente em instantes.',
+  message_too_long: `Sua mensagem passou de ${ASSISTANT_MAX_MESSAGE_CHARS} caracteres. Tente resumir a pergunta.`,
+}
+
 export async function fetchAssistantReply(userText: string): Promise<string> {
   const raw = userText.trim()
   if (!raw) {
     return 'Escreva uma pergunta para eu poder ajudar.'
+  }
+  if (raw.length > ASSISTANT_MAX_MESSAGE_CHARS) {
+    return ERROR_MESSAGES.message_too_long
   }
 
   try {
@@ -16,15 +29,15 @@ export async function fetchAssistantReply(userText: string): Promise<string> {
       body: JSON.stringify({ message: raw }),
     })
 
-    if (response.status === 503) {
-      return 'O assistente de IA está em configuração. Em breve disponível.'
-    }
+    const data = (await response.json().catch(() => ({}))) as { reply?: string; error?: string }
 
     if (!response.ok) {
-      return 'Não foi possível obter uma resposta agora. Verifique sua conexão e tente de novo.'
+      return (
+        (data.error && ERROR_MESSAGES[data.error]) ||
+        'Não foi possível obter uma resposta agora. Verifique sua conexão e tente de novo.'
+      )
     }
 
-    const data = (await response.json()) as { reply?: string }
     return data.reply?.trim() || 'Resposta vazia. Tente outra pergunta.'
   } catch {
     return 'Erro de conexão ao falar com o assistente. Tente novamente em instantes.'
