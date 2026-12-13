@@ -1,9 +1,10 @@
 import type { CoachSummary } from '@/lib/ai/coach-summary'
+import { AI_UNAVAILABLE_MESSAGE, markAiUnavailable } from '@/lib/ai/availability'
 
 /** Chama `/api/coach` com o resumo agregado já autorizado pela pessoa. */
 
 const ERROR_MESSAGES: Record<string, string> = {
-  not_configured: 'A análise com IA ainda não está configurada neste ambiente.',
+  unavailable: AI_UNAVAILABLE_MESSAGE,
   rate_limited: 'Muitas análises em pouco tempo. Aguarde um minuto e tente de novo.',
   upstream_busy: 'O serviço de IA está sobrecarregado agora. Tente novamente em instantes.',
   refused: 'A IA não conseguiu analisar este resumo. Tente novamente mais tarde.',
@@ -21,6 +22,7 @@ export async function fetchCoachAnalysis(summary: CoachSummary): Promise<CoachAn
     })
     const data = (await response.json().catch(() => ({}))) as { analysis?: string; error?: string }
     if (!response.ok || !data.analysis) {
+      if (data.error === 'unavailable') markAiUnavailable()
       return {
         ok: false,
         message:

@@ -14,6 +14,8 @@ import { NextResponse } from 'next/server'
 
 export const DEFAULT_MODEL = 'claude-opus-5-5'
 const RATE_LIMIT_WINDOW_MS = 60_000
+/** Depois de a API recusar por falta de créditos, não tenta de novo por este tempo. */
+const NO_CREDIT_PAUSE_MS = 10 * 60_000
 
 export function getModel() {
   return process.env.ANTHROPIC_MODEL?.trim() || DEFAULT_MODEL
@@ -58,6 +60,36 @@ function isSameOrigin(request: Request): boolean {
   }
 }
 
+export type AiUnavailableReason = 'not_configured' | 'no_credit'
+export type AiAvailability = { available: true } | { available: false; reason: AiUnavailableReason }
+
+/** Momento até o qual a IA fica marcada como sem créditos nesta instância. */
+let noCreditUntil = 0
+
+/** Para testes. */
+export function resetAiAvailability() {
+  noCreditUntil = 0
+}
+
+/** A IA pode ser usada agora? Sem chave, ou logo após a API recusar por falta de créditos, não. */
+export function getAiAvailability(now = Date.now()): AiAvailability {
+  if (!process.env.ANTHROPIC_API_KEY) return { available: false, reason: 'not_configured' }
+  if (now < noCreditUntil) return { available: false, reason: 'no_credit' }
+  return { available: true }
+}
+
+/**
+ * Erro da API por saldo insuficiente na conta da Anthropic (HTTP 400, "credit balance is too low").
+ * Recebe status e mensagem para poder ser testado sem o SDK.
+ */
+export function isOutOfCreditsError(status: number | undefined, message: string | undefined): boolean {
+  return (status === 400 || status === 402) && /credit balance|billing|purchase credits/i.test(message ?? '')
+}
+
+function unavailableResponse(reason: AiUnavailableReason) {
+  return NextResponse.json({ error: 'unavailable', reason }, { status: 503 })
+}
+
 let client: Anthropic | null = null
 export function getClient(apiKey: string): Anthropic {
   client ??= new Anthropic({ apiKey })
@@ -71,8 +103,9 @@ export function guardAiRequest(
   request: Request,
   options: { bucket: string; maxRequestsPerMinute: number },
 ): { apiKey: string } | { response: NextResponse } {
-  const apiKey = process.env.ANTHROPIC_API_KEY
-  if (!apiKey) return { response: NextResponse.json({ error: 'not_configured' }, { status: 503 }) }
+  const availability = getAiAvailability()
+  if (!availability.available) return { response: unavailableResponse(availability.reason) }
+  const apiKey = process.env.ANTHROPIC_API_KEY as string
   if (!isSameOrigin(request)) return { response: NextResponse.json({ error: 'forbidden' }, { status: 403 }) }
   if (isRateLimited(options.bucket, clientKey(request), options.maxRequestsPerMinute, Date.now())) {
     return { response: NextResponse.json({ error: 'rate_limited' }, { status: 429 }) }
@@ -95,7 +128,12 @@ export function aiErrorResponse(error: unknown, context: string): NextResponse {
   }
   if (error instanceof Anthropic.AuthenticationError) {
     console.error('[ClariFI] ANTHROPIC_API_KEY inválida ou sem permissão.')
-    return NextResponse.json({ error: 'not_configured' }, { status: 503 })
+    return unavailableResponse('not_configured')
+  }
+  if (error instanceof Anthropic.APIError && isOutOfCreditsError(error.status, error.message)) {
+    console.error('[ClariFI] Conta da Anthropic sem créditos; IA pausada por alguns minutos.')
+    noCreditUntil = Date.now() + NO_CREDIT_PAUSE_MS
+    return unavailableResponse('no_credit')
   }
   if (error instanceof Anthropic.APIConnectionError) {
     return NextResponse.json({ error: 'network' }, { status: 502 })
