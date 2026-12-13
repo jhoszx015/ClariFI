@@ -121,6 +121,8 @@ export interface Transaction {
   accountId?: string
   /** Id do lançamento recorrente que gerou esta transação. */
   recurringId?: string
+  /** Identificador do lançamento no extrato importado (OFX/CSV); evita importar duas vezes. */
+  importId?: string
 }
 
 export interface ImpulseFactor {

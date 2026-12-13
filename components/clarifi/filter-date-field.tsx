@@ -42,13 +42,15 @@ function formatDigitsAsBr(digits: string) {
 }
 
 type Props = {
+  /** Classes extras do contêiner (ex.: largura responsiva). */
+  className?: string
   id: string
   label: 'De' | 'Até'
   value: string
   onChange: (value: string) => void
 }
 
-export function FilterDateField({ id, label, value, onChange }: Props) {
+export function FilterDateField({ id, label, value, onChange, className }: Props) {
   const todayHint = useMemo(() => formatTodayBr(), [])
   const pickerRef = useRef<HTMLInputElement>(null)
   const [focused, setFocused] = useState(false)
@@ -107,6 +109,7 @@ export function FilterDateField({ id, label, value, onChange }: Props) {
       className={cn(
         'border-input flex h-9 w-[172px] shrink-0 items-center gap-2 rounded-md border bg-transparent pl-2.5 pr-1 shadow-xs transition-[color,box-shadow]',
         'focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-[3px]',
+        className,
       )}
     >
       <span className="w-6 shrink-0 text-xs font-medium text-muted-foreground">{label}</span>

@@ -199,6 +199,11 @@ interface FinanceState {
   
   // Transaction actions
   addTransaction: (transaction: Omit<Transaction, 'id'>) => void
+  /**
+   * Adiciona lançamentos de um extrato. Ignora os que já foram importados (mesmo `importId`).
+   * Retorna quantos foram adicionados.
+   */
+  importTransactions: (transactions: Omit<Transaction, 'id'>[]) => number
   updateTransaction: (id: string, updates: Partial<Omit<Transaction, 'id'>>) => void
   deleteTransaction: (id: string) => void
   
@@ -647,6 +652,41 @@ export const useFinanceStore = create<FinanceState>()(
             alerts: [txAlert, ...state.alerts],
           }
         })
+      },
+
+      importTransactions: (incoming) => {
+        const state = get()
+        const known = new Set(state.transactions.flatMap((t) => (t.importId ? [t.importId] : [])))
+        const stamp = Date.now()
+        const fresh: Transaction[] = []
+        incoming.forEach((t, i) => {
+          if (!t.importId || known.has(t.importId)) return
+          known.add(t.importId)
+          fresh.push({ ...t, id: `imp-${stamp}-${i}` })
+        })
+        if (fresh.length === 0) return 0
+        const combined = [...fresh, ...state.transactions]
+        // Avalia os sinais de impulso já com o histórico completo (incluindo o extrato).
+        const assessed = fresh.map((t) => ({ ...t, ...impulseFields(assessImpulse(t, combined)) }))
+        const nextTransactions = [...assessed, ...state.transactions].sort(
+          (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
+        )
+        const alert: Alert = {
+          id: `${stamp}-import`,
+          type: 'info',
+          category: 'transaction',
+          title: `Extrato importado: ${fresh.length} ${fresh.length === 1 ? 'lançamento' : 'lançamentos'}`,
+          message: '',
+          createdAt: new Date(),
+          isRead: false,
+          actionUrl: '/dashboard/transacoes',
+        }
+        set({
+          transactions: nextTransactions,
+          dashboardSummary: calculateDashboardSummary(nextTransactions, state.accountBuckets),
+          alerts: [alert, ...state.alerts],
+        })
+        return fresh.length
       },
 
       deleteTransaction: (id) => {

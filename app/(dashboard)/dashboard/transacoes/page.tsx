@@ -45,6 +45,7 @@ import {
   Repeat,
   Pause,
   Play,
+  FileUp,
 } from 'lucide-react'
 import Link from 'next/link'
 import { buildTransactionPageInsights } from '@/lib/analytics/transaction-page-insights'
@@ -324,6 +325,13 @@ function TransactionsPageContent() {
             entradas e saídas e as análises de consumo.
           </p>
         </div>
+        <div className="flex flex-wrap gap-2">
+        <Button asChild variant="outline" className="gap-2">
+          <Link href="/dashboard/importar">
+            <FileUp className="h-4 w-4" />
+            Importar extrato
+          </Link>
+        </Button>
         <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
           <DialogTrigger asChild>
             <Button className="gap-2">
@@ -480,6 +488,7 @@ function TransactionsPageContent() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
 
       {/* Summary Cards */}
@@ -553,8 +562,9 @@ function TransactionsPageContent() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex flex-nowrap items-center gap-3 overflow-x-auto pb-0.5">
-            <div className="relative min-w-[180px] flex-1">
+          {/* Grade de 1–2 colunas até telas largas; numa linha só a partir de xl. */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:flex xl:flex-nowrap xl:items-center">
+            <div className="relative sm:col-span-2 xl:min-w-[180px] xl:flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 placeholder="Buscar transação…"
@@ -567,7 +577,7 @@ function TransactionsPageContent() {
               value={filterType}
               onValueChange={(value: TransactionType | 'all') => setFilterType(value)}
             >
-              <SelectTrigger className="w-[160px] shrink-0">
+              <SelectTrigger className="w-full xl:w-[160px] xl:shrink-0">
                 <SelectValue placeholder="Tipo" />
               </SelectTrigger>
               <SelectContent>
@@ -580,7 +590,7 @@ function TransactionsPageContent() {
               value={filterCategory}
               onValueChange={(value: TransactionCategory | 'all') => setFilterCategory(value)}
             >
-              <SelectTrigger className="w-[180px] shrink-0">
+              <SelectTrigger className="w-full xl:w-[180px] xl:shrink-0">
                 <SelectValue placeholder="Categoria" />
               </SelectTrigger>
               <SelectContent>
@@ -597,12 +607,14 @@ function TransactionsPageContent() {
               label="De"
               value={dateFrom}
               onChange={setDateFrom}
+              className="w-full xl:w-[172px]"
             />
             <FilterDateField
               id="date-to"
               label="Até"
               value={dateTo}
               onChange={setDateTo}
+              className="w-full xl:w-[172px]"
             />
           </div>
         </CardContent>
@@ -679,11 +691,11 @@ function TransactionsPageContent() {
               filteredTransactions.map((transaction) => (
                 <div
                   key={transaction.id}
-                  className="flex items-center justify-between rounded-lg border border-border/50 p-4 transition-colors hover:bg-muted/50"
+                  className="flex flex-col gap-3 rounded-lg border border-border/50 p-4 transition-colors hover:bg-muted/50 sm:flex-row sm:items-center sm:justify-between"
                 >
-                  <div className="flex items-center gap-4">
+                  <div className="flex min-w-0 items-center gap-3 sm:gap-4">
                     <div
-                      className={`flex h-12 w-12 items-center justify-center rounded-lg ${
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg sm:h-12 sm:w-12 ${
                         categoryConfig[transaction.category]?.bg || 'bg-muted'
                       }`}
                     >
@@ -695,9 +707,9 @@ function TransactionsPageContent() {
                         )}
                       </span>
                     </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <p className="font-medium">{transaction.description}</p>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <p className="break-words font-medium">{transaction.description}</p>
                         {transaction.isImpulsive && (
                           <Badge
                             variant="outline"
@@ -719,7 +731,7 @@ function TransactionsPageContent() {
                           </Badge>
                         )}
                       </div>
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
                         <Badge variant="secondary" className="text-xs">
                           {categoryLabels[transaction.category]}
                         </Badge>
@@ -733,24 +745,33 @@ function TransactionsPageContent() {
                       </div>
                     </div>
                   </div>
-                  <div className="text-right">
+                  {/* No celular: valor e ações numa linha abaixo da descrição; a partir de sm, à direita. */}
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 sm:block sm:shrink-0 sm:text-right">
                     <p
-                      className={`text-lg font-semibold ${
+                      className={`text-lg font-semibold tabular-nums ${
                         transaction.type === 'income' ? 'text-primary' : 'text-destructive'
                       }`}
                     >
                       {transaction.type === 'income' ? '+' : '-'}
                       {formatCurrency(transaction.amount)}
                     </p>
-                    <ImpulseExplanation transaction={transaction} />
-                    <div className="mt-2 flex justify-end gap-2">
-                      <Button variant="outline" size="sm" onClick={() => handleStartEdit(transaction.id)}>
+                    <div className="order-last basis-full sm:order-none">
+                      <ImpulseExplanation transaction={transaction} />
+                    </div>
+                    <div className="flex justify-end gap-2 sm:mt-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        aria-label={`Editar ${transaction.description}`}
+                        onClick={() => handleStartEdit(transaction.id)}
+                      >
                         <Pencil className="h-4 w-4" />
                       </Button>
                       <Button
                         variant="outline"
                         size="sm"
                         className="text-destructive hover:text-destructive"
+                        aria-label={`Excluir ${transaction.description}`}
                         onClick={() => deleteTransaction(transaction.id)}
                       >
                         <Trash2 className="h-4 w-4" />

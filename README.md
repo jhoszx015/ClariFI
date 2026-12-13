@@ -64,6 +64,16 @@ Dashboard, Contas e Investimentos usam a mesma regra (`lib/store/net-worth.ts`):
 - **Análise do mês com IA** (Coach): a pessoa vê exatamente o que será enviado e autoriza cada envio. O resumo (`lib/ai/coach-summary.ts`) leva só totais por categoria, taxa de poupança, limites, progresso das metas e quantidade de sinais. Não leva descrições, nomes de metas ou de contas, nome nem e-mail. O servidor (`/api/coach`) rejeita qualquer campo fora desse formato. Cada envio fica registrado no navegador, com o conteúdo exato, e pode ser apagado.
 - A IA é instruída a usar só os números recebidos, falar em hipóteses e não recomendar investimentos. A resposta aparece com aviso de que não é aconselhamento financeiro.
 
+## Importação de extratos
+
+Em **Importar extrato** (`/dashboard/importar`, também em Transações e Conexão bancária) dá para trazer lançamentos de um arquivo OFX ou CSV exportado pelo banco.
+
+- O arquivo é lido só no navegador (`lib/import`); nada é enviado a servidores.
+- OFX 1.x (SGML) e 2.x (XML), inclusive em Windows-1252. Extratos de cartão entram como compras no cartão.
+- CSV com `;`, `,` ou tabulação; reconhece colunas como Data, Descrição/Histórico e Valor (ou Crédito/Débito). Se não reconhecer, a pessoa escolhe as colunas. Há opção de inverter sinais.
+- Antes de importar há uma prévia: categoria sugerida por palavras da descrição (editável), linhas ignoradas com o motivo e conta de destino.
+- Lançamentos já importados (mesmo identificador) não entram de novo; possíveis duplicatas de lançamentos digitados à mão vêm desmarcadas.
+
 ## O que é real e o que ainda não é
 
 | Recurso | Situação |
@@ -74,6 +84,7 @@ Dashboard, Contas e Investimentos usam a mesma regra (`lib/store/net-worth.ts`):
 | Análise do mês com IA (Coach) | opcional; envia só um resumo agregado, com consentimento a cada envio |
 | Assistente de IA | funciona quando `ANTHROPIC_API_KEY` está configurada; não recebe os dados da conta |
 | Histórico de investimentos | **ilustrativo** (o valor atual vem de Contas; a evolução não é real) |
+| Importação de extratos OFX/CSV | **real**, processada no navegador |
 | Conexão bancária / Open Finance | **não disponível** ("Em breve") |
 
 ## Estrutura
@@ -83,6 +94,7 @@ app/                 rotas (App Router); app/(dashboard)/dashboard/* são as tel
 app/api/assistant/   rota do assistente de IA (servidor)
 app/api/coach/       rota da análise do coach com IA (servidor)
 lib/ai/              resumo enviado à IA, clientes das rotas e peças comuns do servidor
+lib/import/          leitores de extrato OFX/CSV, categorias sugeridas e duplicatas
 components/          componentes de UI (components/ui = shadcn)
 lib/analytics/       cálculos puros: insights, coach, comportamento (com testes *.test.ts)
 lib/store/           stores Zustand (auth e finanças) e migrações de dados
@@ -97,4 +109,4 @@ tests/               utilitários de teste
 npm test
 ```
 
-Os testes cobrem as funções puras de `lib/analytics`, `lib/store`, `lib/ai` e `lib/data/budget-monarch.ts` (patrimônio, resumo do painel, lançamentos recorrentes, orçamento, previsão de saldo, comparação mensal, recomendações do coach, detector de impulso e resumo enviado à IA).
+Os testes cobrem as funções puras de `lib/analytics`, `lib/store`, `lib/ai`, `lib/import` e `lib/data/budget-monarch.ts` (patrimônio, resumo do painel, lançamentos recorrentes, orçamento, previsão de saldo, comparação mensal, recomendações do coach, detector de impulso, resumo enviado à IA e leitura de extratos OFX/CSV).
