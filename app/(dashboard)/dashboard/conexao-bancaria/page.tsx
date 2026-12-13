@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { useFinanceStore } from '@/lib/store/finance-store'
 import { DashboardPanelBack } from '@/components/clarifi/dashboard-panel-back'
-import { availableBanks } from '@/lib/data/mock-data'
+import { availableBanks } from '@/lib/data/app-config'
 import { resolveBankLogoUrl } from '@/lib/data/bank-logos'
 import { AlertTriangle, ArrowRight, Building2, Clock, FileUp, Landmark, Receipt, Trash2 } from 'lucide-react'
 

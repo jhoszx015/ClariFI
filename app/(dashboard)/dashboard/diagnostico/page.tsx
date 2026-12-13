@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge'
 import { useNeedsMandatoryDiagnostic } from '@/components/clarifi/diagnostic-gate'
 import { useAuthStore } from '@/lib/store/auth-store'
 import { DashboardPanelBack } from '@/components/clarifi/dashboard-panel-back'
-import { diagnosisQuestions } from '@/lib/data/mock-data'
+import { diagnosisQuestions } from '@/lib/data/app-config'
 import type { ProfileType, BehavioralProfile } from '@/types'
 import { BEHAVIORAL_PROFILES } from '@/lib/data/behavioral-profiles'
 import {
@@ -39,15 +39,20 @@ export default function DiagnosisPage() {
   const needsMandatoryDiagnostic = useNeedsMandatoryDiagnostic()
   const [currentQuestion, setCurrentQuestion] = useState(0)
   const [answers, setAnswers] = useState<number[]>([])
-  const [showResults, setShowResults] = useState(user?.behavioralProfile !== undefined)
+  const [showResults, setShowResults] = useState(
+    user?.behavioralProfile !== undefined && !needsMandatoryDiagnostic,
+  )
   const [isStarted, setIsStarted] = useState(needsMandatoryDiagnostic)
 
-  useEffect(() => {
+  // Quando o diagnóstico passa a ser obrigatório, abre o questionário (ajuste durante o render).
+  const [prevNeedsMandatory, setPrevNeedsMandatory] = useState(needsMandatoryDiagnostic)
+  if (needsMandatoryDiagnostic !== prevNeedsMandatory) {
+    setPrevNeedsMandatory(needsMandatoryDiagnostic)
     if (needsMandatoryDiagnostic) {
       setIsStarted(true)
       setShowResults(false)
     }
-  }, [needsMandatoryDiagnostic])
+  }
 
   const handleAnswer = (optionIndex: number) => {
     const newAnswers = [...answers]

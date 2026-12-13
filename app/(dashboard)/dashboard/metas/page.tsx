@@ -26,7 +26,7 @@ import {
 } from '@/components/ui/dialog'
 import { useFinanceStore } from '@/lib/store/finance-store'
 import { DashboardPanelBack } from '@/components/clarifi/dashboard-panel-back'
-import { goalCategoryConfig } from '@/lib/data/mock-data'
+import { goalCategoryConfig } from '@/lib/data/app-config'
 import type { GoalCategory } from '@/types'
 import {
   Plus,

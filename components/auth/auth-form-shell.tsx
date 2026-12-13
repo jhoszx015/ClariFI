@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useIsClient } from '@/hooks/use-is-client'
 
 import { Card } from '@/components/ui/card'
 
@@ -9,11 +9,7 @@ import { Card } from '@/components/ui/card'
  * evitando hydration mismatch (extensões, preview do Cursor, etc.).
  */
 export function AuthFormShell({ children }: { children: React.ReactNode }) {
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
+  const mounted = useIsClient()
 
   if (!mounted) {
     return (

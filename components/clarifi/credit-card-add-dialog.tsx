@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -52,18 +52,22 @@ export function CreditCardAddDialog({ open, onOpenChange, editingCard }: Props) 
 
   const [form, setForm] = useState(emptyForm)
 
-  useEffect(() => {
-    if (!open) return
-    if (editingCard) {
-      setForm({
-        name: editingCard.name,
-        lastFourDigits: editingCard.lastFourDigits,
-        expiry: editingCard.expiry,
-      })
-    } else {
-      setForm(emptyForm)
+  // Preenche o formulário ao abrir o diálogo ou trocar o cartão em edição (ajuste durante o render).
+  const [syncedFor, setSyncedFor] = useState({ open: false, card: undefined as typeof editingCard })
+  if (open !== syncedFor.open || editingCard !== syncedFor.card) {
+    setSyncedFor({ open, card: editingCard })
+    if (open) {
+      setForm(
+        editingCard
+          ? {
+              name: editingCard.name,
+              lastFourDigits: editingCard.lastFourDigits,
+              expiry: editingCard.expiry,
+            }
+          : emptyForm,
+      )
     }
-  }, [open, editingCard])
+  }
 
   const reset = () => setForm(emptyForm)
 
