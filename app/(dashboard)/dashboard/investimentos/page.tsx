@@ -109,7 +109,7 @@ export default function InvestimentosPage() {
     <div className="mx-auto max-w-6xl space-y-8">
       <DashboardPanelBack />
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold md:text-3xl">
+        <h1 className="font-display tracking-[-0.015em] flex items-center gap-2 text-3xl font-normal md:text-4xl">
           <TrendingUp className="h-8 w-8 text-primary" />
           Investimentos
         </h1>

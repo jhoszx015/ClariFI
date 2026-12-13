@@ -23,8 +23,8 @@ const formatPct = (v: number) => `${v.toFixed(1)}%`
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(value)
 
-const STROKE_CARTEIRA = '#6366f1'
-const STROKE_BENCH = '#64748b'
+const STROKE_CARTEIRA = 'var(--chart-1)'
+const STROKE_BENCH = 'var(--chart-2)'
 
 export function PortfolioLineChart({
   portfolio,
@@ -95,15 +95,15 @@ export function PortfolioLineChart({
  * `hsl(var(--chart-1))` era inválido e deixava o gráfico preto. Legenda = mesmas cores.
  */
 const ALLOCATION_FILL: Record<string, string> = {
-  'Renda fixa': '#3B82F6',
-  'Renda variável': '#A855F7',
-  Fundos: '#14B8A6',
-  'Multimercado / outros': '#F59E0B',
-  'Reserva / dinheiro': '#22C55E',
+  'Renda fixa': 'var(--expense-chart-1)',
+  'Renda variável': 'var(--expense-chart-3)',
+  Fundos: 'var(--expense-chart-5)',
+  'Multimercado / outros': 'var(--expense-chart-4)',
+  'Reserva / dinheiro': 'var(--expense-chart-2)',
 }
 
 function fillForSlice(name: string, index: number): string {
-  return ALLOCATION_FILL[name] ?? ['#3B82F6', '#A855F7', '#14B8A6', '#F59E0B'][index % 4]
+  return ALLOCATION_FILL[name] ?? ['var(--expense-chart-1)', 'var(--expense-chart-3)', 'var(--expense-chart-5)', 'var(--expense-chart-4)'][index % 4]
 }
 
 type AllocationRow = {

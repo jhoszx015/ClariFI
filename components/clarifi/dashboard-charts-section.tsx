@@ -243,7 +243,7 @@ export function DashboardChartsSection({
                             transition: 'opacity 0.2s ease',
                             cursor: 'pointer',
                           }}
-                          stroke="hsl(var(--background))"
+                          stroke="var(--background)"
                           strokeWidth={2}
                         />
                       )
@@ -394,7 +394,7 @@ function renderActiveShape(props: any) {
       startAngle={startAngle}
       endAngle={endAngle}
       fill={fill}
-      stroke="hsl(var(--background))"
+      stroke="var(--background)"
       strokeWidth={2}
       className="origin-center [transition:opacity,transform] duration-200 will-change-transform"
     />

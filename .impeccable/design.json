@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-13T15:15:00Z",
+  "title": "Design System: ClariFI",
+  "extensions": {
+    "colorMeta": {
+      "cobalt-ink": {
+        "role": "primary",
+        "displayName": "Cobalt Ink",
+        "canonical": "oklch(0.46 0.17 266)"
+      },
+      "signal-red": {
+        "role": "secondary",
+        "displayName": "Signal Red",
+        "canonical": "oklch(0.53 0.185 28)"
+      },
+      "positive-teal": {
+        "role": "tertiary",
+        "displayName": "Positive Teal",
+        "canonical": "oklch(0.5 0.085 175)"
+      },
+      "warning-ochre": {
+        "role": "tertiary",
+        "displayName": "Warning Ochre",
+        "canonical": "oklch(0.66 0.12 70)"
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "oklch(0.935 0.004 95)"
+      },
+      "graphite": {
+        "role": "neutral",
+        "displayName": "Graphite",
+        "canonical": "oklch(0.2 0.006 265)"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Headline da landing e splash."
+      },
+      "label": {
+        "displayName": "Rótulo de medida",
+        "purpose": "Rótulos mono caixa alta: etapas, horários, legendas."
+      }
+    },
+    "shadows": [
+      {
+        "name": "popover",
+        "value": "0 10px 30px -12px oklch(0 0 0 / 0.25)",
+        "purpose": "Explicação do sinal."
+      }
+    ],
+    "motion": [
+      {
+        "name": "pen-reveal",
+        "value": "clip-path inset 2.4s cubic-bezier(0.45,0.05,0.35,1)",
+        "purpose": "Traço do registrador revelado da esquerda para a direita."
+      },
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Entradas e popovers."
+      },
+      {
+        "name": "margin-pen",
+        "value": "scroll-linked scaleY (spring 120/30)",
+        "purpose": "Linha da margem em Como funciona."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button (landing)",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ação principal da landing.",
+      "html": "<a class=\"ds-btn\">Começar agora ↗</a>",
+      "css": ".ds-btn{display:inline-flex;height:44px;align-items:center;padding:0 20px;border-radius:3px;background:oklch(0.2 0.006 265);color:oklch(0.935 0.004 95);font:400 12px/1 'Geist Mono',monospace;letter-spacing:.12em;text-transform:uppercase;transition:background .2s}.ds-btn:hover{background:oklch(0.46 0.17 266)}"
+    },
+    {
+      "name": "Signal Tag",
+      "kind": "custom",
+      "refersTo": "signal-tag",
+      "description": "Marca um possível impulso e abre o motivo.",
+      "html": "<div class=\"ds-sig\"><p>Possível impulso · 23:14</p><button>Por que este sinal? ↗</button></div>",
+      "css": ".ds-sig{border:1px solid oklch(0.53 0.185 28 / .45);background:oklch(0.935 0.004 95 / .9);padding:8px 12px;font:400 11px/1.6 'Geist Mono',monospace;letter-spacing:.08em;text-transform:uppercase}.ds-sig p{color:oklch(0.53 0.185 28);margin:0}.ds-sig button{all:unset;text-decoration:underline;text-underline-offset:4px;cursor:pointer}"
+    }
+  ],
+  "narrative": {
+    "northStar": "O registrador de comportamento",
+    "overview": "Dinheiro como traço contínuo sobre papel milimetrado; cada desvio vira um sinal anotado com o motivo. Neutros grafite e papel, uma tinta cobalto, vermelho racionado.",
+    "keyCharacteristics": [
+      "Serifa didone grande",
+      "Rótulos mono de medida",
+      "Papel milimetrado",
+      "Certeza codificada pela linha"
+    ],
+    "rules": [
+      {
+        "name": "Vermelho racionado",
+        "body": "Vermelho só para sinal, alerta ou exclusão.",
+        "section": "colors"
+      },
+      {
+        "name": "Certeza pela linha",
+        "body": "Fato em linha cheia; estimativa tracejada.",
+        "section": "colors"
+      },
+      {
+        "name": "Mono é medida",
+        "body": "Monoespaçada só em rótulos e legendas.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Mostrar o motivo de todo sinal",
+      "Rotular dados ilustrativos"
+    ],
+    "donts": [
+      "Verde como cor de marca",
+      "Depoimentos ou números inventados",
+      "Conteúdo invisível esperando animação"
+    ]
+  }
+}

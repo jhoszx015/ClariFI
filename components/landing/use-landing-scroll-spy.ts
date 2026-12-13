@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from 'react'
 
-export type LandingNavSectionId = 'inicio' | 'recursos' | 'como-funciona' | 'depoimentos'
+export type LandingNavSectionId = 'inicio' | 'recursos' | 'como-funciona' | 'diagnostico'
 
-const SECTION_IDS: Exclude<LandingNavSectionId, 'inicio'>[] = ['recursos', 'como-funciona', 'depoimentos']
+const SECTION_IDS: Exclude<LandingNavSectionId, 'inicio'>[] = ['recursos', 'como-funciona', 'diagnostico']
 
 /** Margem extra além do scroll-padding (âncoras, scroll-mt-24 nas seções, subpixel). */
 const INTERSECT_LINE_EXTRA_PX = 48

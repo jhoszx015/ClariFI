@@ -170,7 +170,7 @@ export default function DiagnosisPage() {
         {!needsMandatoryDiagnostic && <DashboardPanelBack />}
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-foreground md:text-3xl">
+            <h1 className="font-display tracking-[-0.015em] text-3xl font-normal text-foreground md:text-4xl">
               Seu Perfil Financeiro
             </h1>
             <p className="text-muted-foreground">
@@ -379,7 +379,7 @@ export default function DiagnosisPage() {
       <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 md:px-6 md:py-8">
         <DashboardPanelBack />
         <div>
-          <h1 className="text-2xl font-bold text-foreground md:text-3xl">
+          <h1 className="font-display tracking-[-0.015em] text-3xl font-normal text-foreground md:text-4xl">
             Diagnóstico comportamental
           </h1>
           <p className="text-muted-foreground">
@@ -436,7 +436,7 @@ export default function DiagnosisPage() {
             Passo obrigatório para usar o ClariFI
           </p>
         )}
-        <h1 className="text-2xl font-bold text-foreground md:text-3xl">
+        <h1 className="font-display tracking-[-0.015em] text-3xl font-normal text-foreground md:text-4xl">
           Diagnóstico comportamental
         </h1>
         <p className="text-muted-foreground">

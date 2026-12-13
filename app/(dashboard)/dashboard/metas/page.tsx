@@ -140,7 +140,7 @@ export default function GoalsPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground md:text-3xl">Metas Financeiras</h1>
+          <h1 className="font-display tracking-[-0.015em] text-3xl font-normal text-foreground md:text-4xl">Metas Financeiras</h1>
           <p className="text-muted-foreground">
             Defina objetivos, acompanhe o progresso e registre aportes — tudo em linguagem simples.
           </p>
@@ -280,10 +280,10 @@ export default function GoalsPage() {
             <CardTitle className="text-sm font-medium text-muted-foreground">
               Progresso Geral
             </CardTitle>
-            <TrendingUp className="h-4 w-4 text-emerald" />
+            <TrendingUp className="h-4 w-4 text-success" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-emerald">{overallProgress.toFixed(1)}%</div>
+            <div className="text-2xl font-bold text-success">{overallProgress.toFixed(1)}%</div>
             <Progress value={overallProgress} className="mt-2 h-2" />
           </CardContent>
         </Card>

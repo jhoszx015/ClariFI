@@ -86,7 +86,7 @@ export function AiAssistantChat({ variant = 'page', className }: Props) {
       {!compact && (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h1 className="flex items-center gap-2 text-2xl font-bold md:text-3xl">
+            <h1 className="font-display tracking-[-0.015em] flex items-center gap-2 text-3xl font-normal md:text-4xl">
               <Bot className="h-8 w-8 text-primary" />
               Assistente de IA
             </h1>

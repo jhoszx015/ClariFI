@@ -61,7 +61,7 @@ export default function CoachPage() {
       <DashboardPanelBack />
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-foreground md:text-3xl">Coach Financeiro</h1>
+        <h1 className="font-display tracking-[-0.015em] text-3xl font-normal text-foreground md:text-4xl">Coach Financeiro</h1>
         <p className="text-muted-foreground">
           Recomendações inteligentes baseadas no seu comportamento financeiro
         </p>
@@ -116,10 +116,10 @@ export default function CoachPage() {
             <CardTitle className="text-sm font-medium text-muted-foreground">
               Progresso das Metas
             </CardTitle>
-            <Target className="h-4 w-4 text-emerald-600" />
+            <Target className="h-4 w-4 text-success" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-emerald-600">{goalsProgress.toFixed(0)}%</div>
+            <div className="text-2xl font-bold text-success">{goalsProgress.toFixed(0)}%</div>
             <p className="text-xs text-muted-foreground">
               Média de conclusão das metas
             </p>

@@ -1,8 +1,8 @@
 'use client'
 
+import { ClariMark } from '@/components/clarifi/wordmark'
 import { useEffect, useMemo, useState } from 'react'
 import { LazyMotion, domAnimation, m, useReducedMotion } from 'framer-motion'
-import { Wallet } from 'lucide-react'
 
 const EASE = [0.22, 1, 0.36, 1] as const
 const LINE_IN_S = 0.42
@@ -104,10 +104,10 @@ export function WelcomeSplash({ userName, onComplete }: WelcomeSplashProps) {
             animate={{ opacity: exiting ? 0 : 0.85, y: exiting ? 4 : 0 }}
             transition={{ duration: BRAND_IN_S, ease: EASE, delay: 0.58 }}
           >
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary shadow-sm">
-              <Wallet className="h-4 w-4 text-primary-foreground" aria-hidden />
-            </div>
-            <span className="text-sm font-medium text-muted-foreground">ClariFi</span>
+            <ClariMark />
+            <span className="font-display text-lg text-muted-foreground">
+              Clari<span className="italic">FI</span>
+            </span>
           </m.div>
         </div>
       </m.div>

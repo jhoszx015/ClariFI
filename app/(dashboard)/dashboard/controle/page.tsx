@@ -88,7 +88,7 @@ export default function ControlPage() {
       <DashboardPanelBack />
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-foreground md:text-3xl">Controle de Consumo</h1>
+        <h1 className="font-display tracking-[-0.015em] text-3xl font-normal text-foreground md:text-4xl">Controle de Consumo</h1>
         <p className="text-muted-foreground">
           Gerencie tentações e mantenha sua disciplina financeira
         </p>
@@ -268,7 +268,7 @@ export default function ControlPage() {
             <CardTitle className="text-sm font-medium text-muted-foreground">
               Valor sinalizado
             </CardTitle>
-            <TrendingDown className="h-4 w-4 text-destructive" />
+            <TrendingDown className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-destructive">

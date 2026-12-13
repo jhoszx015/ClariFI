@@ -53,7 +53,7 @@ export default function PrecosPage() {
 
       <main className="mx-auto max-w-5xl px-4 py-16 sm:px-6">
         <div className="mx-auto max-w-2xl text-center">
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Planos simples e honestos</h1>
+          <h1 className="font-display text-4xl font-normal tracking-[-0.015em] sm:text-5xl">Planos simples e honestos</h1>
           <p className="mt-4 text-muted-foreground">
             Comece sem cartão de crédito. O plano Pro será lançado quando conexão bancária e IA avançada estiverem
             prontos.

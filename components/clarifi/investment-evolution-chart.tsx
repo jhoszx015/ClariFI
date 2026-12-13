@@ -14,8 +14,8 @@ import {
 } from 'recharts'
 import type { InvestmentEvolutionPoint } from '@/lib/data/investment-evolution-mock'
 
-const STROKE_PORTFOLIO = '#22c55e'
-const STROKE_BENCHMARK = '#a78bfa'
+const STROKE_PORTFOLIO = 'var(--chart-1)'
+const STROKE_BENCHMARK = 'var(--chart-2)'
 const FILL_ID = 'investmentPortfolioGradient'
 
 const formatCurrency = (value: number) =>

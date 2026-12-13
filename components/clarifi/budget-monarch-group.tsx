@@ -35,11 +35,11 @@ const GROUP_META: Record<
   BudgetGroupId,
   { icon: typeof TrendingUp; accent: string; bg: string }
 > = {
-  renda: { icon: TrendingUp, accent: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-500/10' },
-  fixo: { icon: Home, accent: 'text-blue-600 dark:text-blue-400', bg: 'bg-blue-500/10' },
+  renda: { icon: TrendingUp, accent: 'text-success', bg: 'bg-success/10' },
+  fixo: { icon: Home, accent: 'text-foreground', bg: 'bg-foreground/5' },
   variavel: { icon: Sparkles, accent: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-500/10' },
-  nao_mensal: { icon: PiggyBank, accent: 'text-purple-600 dark:text-purple-400', bg: 'bg-purple-500/10' },
-  metas: { icon: Target, accent: 'text-teal-600 dark:text-teal-400', bg: 'bg-teal-500/10' },
+  nao_mensal: { icon: PiggyBank, accent: 'text-muted-foreground', bg: 'bg-muted' },
+  metas: { icon: Target, accent: 'text-primary', bg: 'bg-primary/10' },
 }
 
 export function BudgetMonarchGroup({
@@ -122,11 +122,11 @@ export function BudgetMonarchGroup({
                   'font-semibold',
                   isIncome
                     ? groupRemaining >= 0
-                      ? 'text-emerald-600 dark:text-emerald-400'
+                      ? 'text-success'
                       : 'text-amber-600 dark:text-amber-400'
                     : groupRemaining < 0
                       ? 'text-destructive'
-                      : 'text-emerald-600 dark:text-emerald-400',
+                      : 'text-success',
                 )}
               >
                 {formatCurrency(groupRemaining)}
@@ -223,11 +223,11 @@ export function BudgetMonarchGroup({
                           'font-semibold tabular-nums',
                           isIncome
                             ? row.remaining >= 0
-                              ? 'text-emerald-600 dark:text-emerald-400'
+                              ? 'text-success'
                               : 'text-amber-700 dark:text-amber-300'
                             : row.remaining < 0
                               ? 'text-destructive'
-                              : 'text-emerald-600 dark:text-emerald-400',
+                              : 'text-success',
                         )}
                       >
                         {formatCurrency(row.remaining)}

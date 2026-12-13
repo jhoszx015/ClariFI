@@ -175,7 +175,7 @@ export default function ImportStatementPage() {
           <FileUp className="h-5 w-5 text-primary" />
         </div>
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Importar extrato</h1>
+          <h1 className="font-display tracking-[-0.015em] text-3xl font-normal">Importar extrato</h1>
           <p className="text-sm text-muted-foreground">
             Traga os lançamentos do seu banco a partir de um arquivo OFX ou CSV, sem digitar um por um.
           </p>
@@ -183,10 +183,10 @@ export default function ImportStatementPage() {
       </div>
 
       {importedCount !== null && (
-        <Card className="border-emerald-500/40 bg-emerald-500/5">
+        <Card className="border-success/40 bg-success/5">
           <CardContent className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="flex items-center gap-2 text-sm font-medium">
-              <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+              <CheckCircle2 className="h-5 w-5 text-success" />
               {importedCount === 0
                 ? 'Nenhum lançamento novo foi importado.'
                 : `${importedCount} ${importedCount === 1 ? 'lançamento importado' : 'lançamentos importados'}.`}
@@ -377,7 +377,7 @@ export default function ImportStatementPage() {
                         </SelectContent>
                       </Select>
                       <span
-                        className={`w-28 text-right text-sm font-semibold tabular-nums ${row.type === 'income' ? 'text-primary' : 'text-destructive'}`}
+                        className={`w-28 text-right text-sm font-semibold tabular-nums ${row.type === 'income' ? 'text-primary' : 'text-foreground'}`}
                       >
                         {row.type === 'income' ? '+' : '-'}
                         {brl(row.amount)}

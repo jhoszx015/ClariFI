@@ -3,6 +3,7 @@
 import { useEffect, useMemo } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
+import { ClariMark } from '@/components/clarifi/wordmark'
 import { useAuthStore } from '@/lib/store/auth-store'
 import { useFinanceStore } from '@/lib/store/finance-store'
 import {
@@ -35,7 +36,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Badge } from '@/components/ui/badge'
 import { ThemeSwitcher } from '@/components/theme-switcher'
-import { Wallet, User, LogOut, Bell, ChevronUp } from 'lucide-react'
+import { User, LogOut, Bell, ChevronUp } from 'lucide-react'
 import { Spinner } from '@/components/ui/spinner'
 import { WelcomeOnboarding } from '@/components/clarifi/welcome-onboarding'
 import { ProfileRevealScreen } from '@/components/clarifi/profile-reveal-screen'
@@ -212,12 +213,14 @@ export default function DashboardLayout({
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
               <Link href="/dashboard">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
-                  <Wallet className="h-4 w-4 text-primary-foreground" />
-                </div>
-                <div className="flex flex-col gap-0.5 leading-none">
-                  <span className="font-semibold">ClariFI</span>
-                  <span className="text-xs text-muted-foreground">Gestão inteligente</span>
+                <ClariMark className="h-7 w-7" />
+                <div className="flex flex-col gap-1 leading-none">
+                  <span className="font-display text-lg leading-none tracking-[-0.02em]">
+                    Clari<span className="italic">FI</span>
+                  </span>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                    Registro comportamental
+                  </span>
                 </div>
               </Link>
             </SidebarMenuButton>

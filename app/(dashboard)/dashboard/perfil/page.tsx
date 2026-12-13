@@ -67,7 +67,7 @@ export default function PerfilPage() {
             Voltar ao painel
           </Link>
         </Button>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground md:text-3xl">Perfil</h1>
+        <h1 className="font-display tracking-[-0.015em] text-3xl font-normal text-foreground md:text-4xl">Perfil</h1>
         <p className="text-muted-foreground">Dados da sua conta no ClariFI.</p>
       </div>
 
