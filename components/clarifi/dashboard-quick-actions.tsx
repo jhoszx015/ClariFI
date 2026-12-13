@@ -3,13 +3,13 @@
 import {
   memo,
   useCallback,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type CSSProperties,
 } from 'react'
 import { useRouter } from 'next/navigation'
+import { useIsClient } from '@/hooks/use-is-client'
 import {
   DndContext,
   type DragEndEvent,
@@ -136,9 +136,14 @@ function usePersistedQuickActionIds() {
   const userId = useAuthStore((s) => s.user?.id ?? null)
   const [ids, setIds] = useState<[string, string, string, string]>(() => [...DEFAULT_QUICK_ACTION_IDS])
 
-  useLayoutEffect(() => {
+  // Lê a ordem salva depois da hidratação e sempre que a conta muda (ajuste durante o render).
+  const isClient = useIsClient()
+  const loadKey = isClient ? (userId ?? '') : null
+  const [loadedFor, setLoadedFor] = useState<string | null>(null)
+  if (loadKey !== null && loadKey !== loadedFor) {
+    setLoadedFor(loadKey)
     setIds(readStoredQuickActionIds(userId))
-  }, [userId])
+  }
 
   const reorder = useCallback(
     (from: number, to: number) => {

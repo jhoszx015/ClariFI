@@ -25,29 +25,29 @@ export function TypewriterText({
   onComplete,
 }: TypewriterTextProps) {
   const reduceMotion = useReducedMotion()
-  const [count, setCount] = useState(reduceMotion ? text.length : 0)
-  const [done, setDone] = useState(reduceMotion)
+  const [progress, setProgress] = useState({ text, count: 0, done: false })
+  // Texto novo recomeça a digitação (ajuste durante o render).
+  if (progress.text !== text) {
+    setProgress({ text, count: 0, done: false })
+  }
+  const count = reduceMotion ? text.length : progress.text === text ? progress.count : 0
+  const done = reduceMotion || (progress.text === text && progress.done)
 
   useEffect(() => {
     if (reduceMotion) {
-      setCount(text.length)
-      setDone(true)
       onComplete?.()
       return
     }
-
-    setCount(0)
-    setDone(false)
 
     let intervalId: ReturnType<typeof setInterval> | undefined
     const delayId = setTimeout(() => {
       let i = 0
       intervalId = setInterval(() => {
         i += 1
-        setCount(i)
-        if (i >= text.length) {
+        const finished = i >= text.length
+        setProgress({ text, count: i, done: finished })
+        if (finished) {
           if (intervalId) clearInterval(intervalId)
-          setDone(true)
           onComplete?.()
         }
       }, speed)

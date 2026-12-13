@@ -188,7 +188,9 @@ export function LandingHeader() {
   }, [clearNavAnimation])
 
   const activeNavId: LandingNavSectionId | null = isHome ? (navOverrideId ?? scrollSpyId) : null
-  activeNavIdRef.current = activeNavId ?? 'inicio'
+  React.useLayoutEffect(() => {
+    activeNavIdRef.current = activeNavId ?? 'inicio'
+  }, [activeNavId])
   const showIndicator = activeNavId !== null && isHome
 
   const navRowRef = React.useRef<HTMLDivElement>(null)

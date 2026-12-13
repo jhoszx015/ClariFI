@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Calendar } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
@@ -52,13 +52,9 @@ export function FilterDateField({ id, label, value, onChange }: Props) {
   const todayHint = useMemo(() => formatTodayBr(), [])
   const pickerRef = useRef<HTMLInputElement>(null)
   const [focused, setFocused] = useState(false)
-  const [text, setText] = useState(() => (value ? isoToBr(value) : ''))
-
-  useEffect(() => {
-    if (!focused) {
-      setText(value ? isoToBr(value) : '')
-    }
-  }, [value, focused])
+  const [draft, setText] = useState(() => (value ? isoToBr(value) : ''))
+  // Fora de foco o campo sempre mostra o valor recebido; em foco, o que está sendo digitado.
+  const text = focused ? draft : value ? isoToBr(value) : ''
 
   const handleTextChange = (raw: string) => {
     const digits = raw.replace(/\D/g, '').slice(0, 8)
@@ -122,7 +118,10 @@ export function FilterDateField({ id, label, value, onChange }: Props) {
         placeholder={todayHint}
         aria-label={label === 'De' ? 'Data inicial' : 'Data final'}
         value={text}
-        onFocus={() => setFocused(true)}
+        onFocus={() => {
+          setText(value ? isoToBr(value) : '')
+          setFocused(true)
+        }}
         onBlur={handleBlur}
         onChange={(e) => handleTextChange(e.target.value)}
         className={cn(

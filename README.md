@@ -1,0 +1,80 @@
+# ClariFI
+
+App acadêmico de gestão financeira comportamental: registro de receitas e despesas, metas, controle de consumo por categoria, diagnóstico de perfil, alertas de compra por impulso e um coach com recomendações calculadas a partir dos dados do usuário.
+
+Deploy: https://clari-fi-one.vercel.app/
+
+## Stack
+
+- Next.js 16 (App Router) · React 19 · TypeScript (strict)
+- Tailwind CSS v4 · shadcn/ui (Radix) · Recharts · framer-motion
+- Zustand com persistência em `localStorage`
+- `@anthropic-ai/sdk` na rota `/api/assistant` (assistente de IA)
+- Vitest para testes unitários
+
+## Como rodar
+
+Requer Node.js 20 ou mais recente.
+
+```bash
+npm install
+npm run dev        # http://localhost:3000
+```
+
+| Script | O que faz |
+| --- | --- |
+| `npm run dev` | servidor de desenvolvimento |
+| `npm run build` / `npm start` | build de produção e servidor |
+| `npm run typecheck` | checagem de tipos |
+| `npm run lint` | ESLint |
+| `npm test` | testes unitários (Vitest) |
+| `npm run validate` | typecheck + lint + testes + build |
+
+## Variáveis de ambiente
+
+Copie `.env.example` para `.env.local` (local) ou cadastre na Vercel em **Settings → Environment Variables**.
+
+| Variável | Obrigatória | Descrição |
+| --- | --- | --- |
+| `ANTHROPIC_API_KEY` | só para o assistente | Chave da API da Anthropic. **Nunca** use o prefixo `NEXT_PUBLIC_`: a chave ficaria visível no navegador. |
+| `ANTHROPIC_MODEL` | não | Modelo do assistente. Padrão: `claude-opus-5-5`. |
+
+Sem a chave, o app funciona normalmente e o assistente mostra "em configuração".
+
+## Contas e dados
+
+- **Não há backend.** Contas e dados financeiros ficam no `localStorage` do navegador: cada navegador tem seus próprios dados, e limpar os dados do site apaga tudo.
+- As senhas são guardadas como hash SHA-256 no próprio navegador. Isso serve para um protótipo acadêmico, **não** é autenticação segura para produção.
+- Os dados financeiros de cada conta ficam separados na chave `clarifi:data:<id do usuário>`.
+- Conta de demonstração já cadastrada: `maria@email.com` / `123456` (começa sem dados). Para testar do zero, use **Cadastre-se**.
+
+## O que é real e o que ainda não é
+
+| Recurso | Situação |
+| --- | --- |
+| Transações, metas, contas, cartão, controle de consumo, diagnóstico | funcionam com dados digitados pelo usuário |
+| Coach e alertas | regras calculadas sobre os dados do usuário |
+| Assistente de IA | funciona quando `ANTHROPIC_API_KEY` está configurada; não recebe os dados da conta |
+| Histórico de investimentos | **ilustrativo** (o valor atual vem de Contas; a evolução não é real) |
+| Conexão bancária / Open Finance | **não disponível** ("Em breve") |
+
+## Estrutura
+
+```
+app/                 rotas (App Router); app/(dashboard)/dashboard/* são as telas logadas
+app/api/assistant/   rota do assistente de IA (servidor)
+components/          componentes de UI (components/ui = shadcn)
+lib/analytics/       cálculos puros: insights, coach, comportamento (com testes *.test.ts)
+lib/store/           stores Zustand (auth e finanças) e migrações de dados
+lib/data/            app-config.ts (configuração real) e mock-data.ts (demonstração, não usado)
+types/               tipos compartilhados
+tests/               utilitários de teste
+```
+
+## Testes
+
+```bash
+npm test
+```
+
+Os testes cobrem as funções puras de `lib/analytics` e `lib/store/finance-store-utils.ts` (resumo do painel, previsão de saldo, comparação mensal e recomendações do coach).

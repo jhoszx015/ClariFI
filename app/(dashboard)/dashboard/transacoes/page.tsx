@@ -26,7 +26,7 @@ import {
 import { useFinanceStore } from '@/lib/store/finance-store'
 import { DashboardPanelBack } from '@/components/clarifi/dashboard-panel-back'
 import { FilterDateField } from '@/components/clarifi/filter-date-field'
-import { categoryConfig } from '@/lib/data/mock-data'
+import { categoryConfig } from '@/lib/data/app-config'
 import type { FinanceScope, TransactionCategory, TransactionType } from '@/types'
 import { Switch } from '@/components/ui/switch'
 import {
@@ -93,26 +93,15 @@ function TransactionsPageContent() {
     window.history.replaceState({}, '', '/dashboard/transacoes')
   }, [searchParams])
 
-  const categoryParamValues: TransactionCategory[] = [
-    'alimentacao',
-    'transporte',
-    'moradia',
-    'saude',
-    'lazer',
-    'educacao',
-    'compras',
-    'assinaturas',
-    'salario',
-    'investimentos',
-    'outros',
-  ]
-  const categoryParamSet = useMemo(() => new Set(categoryParamValues), [])
-
-  useEffect(() => {
-    const c = searchParams.get('categoria')
-    if (!c || !categoryParamSet.has(c as TransactionCategory)) return
-    setFilterCategory(c as TransactionCategory)
-  }, [searchParams, categoryParamSet])
+  // Aplica ?categoria=... da URL ao filtro sempre que o parâmetro muda (ajuste durante o render).
+  const categoriaParam = searchParams.get('categoria')
+  const [appliedCategoriaParam, setAppliedCategoriaParam] = useState<string | null>(null)
+  if (categoriaParam !== appliedCategoriaParam) {
+    setAppliedCategoriaParam(categoriaParam)
+    if (categoriaParam && CATEGORY_PARAM_SET.has(categoriaParam as TransactionCategory)) {
+      setFilterCategory(categoriaParam as TransactionCategory)
+    }
+  }
   
   // New transaction form state
   const [newTransaction, setNewTransaction] = useState({
@@ -678,6 +667,20 @@ function TransactionsPageContent() {
     </div>
   )
 }
+
+const CATEGORY_PARAM_SET = new Set<TransactionCategory>([
+  'alimentacao',
+  'transporte',
+  'moradia',
+  'saude',
+  'lazer',
+  'educacao',
+  'compras',
+  'assinaturas',
+  'salario',
+  'investimentos',
+  'outros',
+])
 
 export default function TransactionsPage() {
   return (

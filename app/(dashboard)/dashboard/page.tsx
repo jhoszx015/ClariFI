@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge'
 import { useFinanceStore } from '@/lib/store/finance-store'
 import { useCoachRecommendations } from '@/lib/analytics/use-coach-recommendations'
 import { useAuthStore } from '@/lib/store/auth-store'
-import { categoryConfig } from '@/lib/data/mock-data'
+import { categoryConfig } from '@/lib/data/app-config'
 import { cn } from '@/lib/utils'
 import {
   Wallet,

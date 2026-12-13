@@ -33,10 +33,14 @@ export default function PerfilPage() {
   const [editName, setEditName] = useState(user?.name ?? '')
   const [editEmail, setEditEmail] = useState(user?.email ?? '')
 
-  useEffect(() => {
+  // Reflete no formulário mudanças de nome/e-mail vindas da store (ajuste durante o render).
+  const userKey = `${user?.name ?? ''}\u0000${user?.email ?? ''}`
+  const [syncedUserKey, setSyncedUserKey] = useState(userKey)
+  if (userKey !== syncedUserKey) {
+    setSyncedUserKey(userKey)
     setEditName(user?.name ?? '')
     setEditEmail(user?.email ?? '')
-  }, [user?.name, user?.email])
+  }
 
   useEffect(() => {
     if (!closeOpen) return

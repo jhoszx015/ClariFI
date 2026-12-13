@@ -1,6 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
+
+import { useIsClient } from '@/hooks/use-is-client'
 
 import { AuthFooter } from '@/components/auth/auth-footer'
 import { AuthBackButton, AuthBackLink } from '@/components/auth/auth-back-button'
@@ -16,11 +18,7 @@ const authShellClass = 'auth-shell'
  * injetados pelo preview do Cursor (`data-cursor-ref`, etc.).
  */
 export function AuthLayoutClient({ children }: AuthLayoutClientProps) {
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
+  const mounted = useIsClient()
 
   useEffect(() => {
     document.documentElement.classList.add(authShellClass)
