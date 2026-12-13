@@ -55,6 +55,15 @@ export function topGrowthCategories(
     .slice(0, topN)
 }
 
+/**
+ * Previsão de saldo no fim do mês.
+ *
+ * `startingBalance` é o saldo atual, que já inclui as entradas e saídas do mês até hoje.
+ * A previsão projeta apenas as despesas que ainda devem acontecer, no mesmo ritmo diário
+ * observado no mês. Receitas não são extrapoladas: salário e rendas costumam cair uma vez
+ * por mês, então projetá-las por dia inflaria a previsão. `incomeSoFar` fica na assinatura
+ * por compatibilidade com quem chama.
+ */
 export function forecastEndOfMonthBalance(params: {
   startingBalance: number
   incomeSoFar: number
@@ -64,9 +73,9 @@ export function forecastEndOfMonthBalance(params: {
   const ref = params.referenceDate ?? new Date()
   const daysInMonth = new Date(ref.getFullYear(), ref.getMonth() + 1, 0).getDate()
   const day = Math.max(1, Math.min(daysInMonth, ref.getDate()))
-  const netSoFar = params.incomeSoFar - params.expensesSoFar
-  const projectedNet = (netSoFar / day) * daysInMonth
-  return params.startingBalance + projectedNet
+  const dailyExpense = Math.max(0, params.expensesSoFar) / day
+  const remainingExpenses = dailyExpense * (daysInMonth - day)
+  return params.startingBalance - remainingExpenses
 }
 
 export function formatPct(value: number) {
@@ -125,7 +134,7 @@ export function buildMonthlyInsights(params: {
     const top = topGrowth[0]
     messages.push({
       tone: 'warn',
-      text: `Categoria em alta: ${top.category} (+${formatPct(top.pct)} vs mês passado).`,
+      text: `Categoria em alta: ${top.category} (${formatPct(top.pct)} vs mês passado).`,
     })
   }
 
@@ -138,7 +147,7 @@ export function buildMonthlyInsights(params: {
   } else {
     messages.push({
       tone: 'neutral',
-      text: 'Previsão de saldo ao fim do mês calculada pelo seu ritmo atual de entradas e saídas.',
+      text: 'Previsão de saldo ao fim do mês: saldo atual menos as despesas que ainda devem ocorrer, no ritmo do mês.',
     })
   }
 

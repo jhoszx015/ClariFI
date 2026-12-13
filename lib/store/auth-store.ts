@@ -9,6 +9,7 @@ import {
   verifyStoredPassword,
 } from '@/lib/auth/password-hash'
 import { isStrongPassword } from '@/lib/auth/password-rules'
+import { isValidEmail } from '@/lib/services/password-recovery'
 
 const LEGACY_PROFILE_MAP: Record<string, ProfileType> = {
   planejador: 'poupador',
@@ -64,7 +65,10 @@ interface AuthState {
   closeAccount: () => Promise<void>
   updateProfile: (profile: BehavioralProfile, options?: { showReveal?: boolean }) => void
   dismissProfileReveal: () => void
-  updateUserInfo: (info: { name?: string; email?: string }) => void
+  updateUserInfo: (info: {
+    name?: string
+    email?: string
+  }) => { ok: true } | { ok: false; reason: 'invalid_email' | 'email_exists' }
   setHydrated: (value: boolean) => void
   /** Simula assinatura ativa (integração real substitui por checkout). */
   setSubscriptionStatus: (status: 'free' | 'premium') => void
@@ -89,6 +93,10 @@ const seedUsers: StoredUserRow[] = [
     onboardingMethod: 'manual',
   },
 ]
+/** Hash seed incorreto publicado até a v1.5 (corrigido pela migração v8). */
+const LEGACY_BROKEN_SEED_HASH =
+  '8d969eef6ecad3c29a3a629280e686cf0c3f5d9a86aff3ca12020c923adc6c92'
+
 const SIMULATED_AUTH_DELAY_MS = process.env.NODE_ENV === 'production' ? 0 : 120
 
 export const useAuthStore = create<AuthState>()(
@@ -155,50 +163,14 @@ export const useAuthStore = create<AuthState>()(
 
         const normalizedEmail = email.trim().toLowerCase()
         const existingUser = get().users.find((u) => u.email.toLowerCase() === normalizedEmail)
-        const passwordHash = await hashPassword(password)
 
-        // Conta órfã (migração antiga sem hash): permite concluir o cadastro com nova senha
-        if (existingUser && !existingUser.passwordHash) {
-          const sessionUser: User = {
-            id: existingUser.id,
-            name: name.trim(),
-            email: normalizedEmail,
-            subscriptionStatus: existingUser.subscriptionStatus ?? 'free',
-            createdAt: existingUser.createdAt,
-            onboardingCompleted: existingUser.onboardingCompleted ?? false,
-            dashboardTourCompleted: existingUser.dashboardTourCompleted ?? false,
-            onboardingMethod: existingUser.onboardingMethod,
-            avatar: existingUser.avatar,
-            behavioralProfile: existingUser.behavioralProfile,
-            profileHistory: existingUser.profileHistory,
-          }
-
-          set({
-            user: sessionUser,
-            users: get().users.map((u) =>
-              u.id === existingUser.id
-                ? {
-                    ...u,
-                    name: sessionUser.name,
-                    email: normalizedEmail,
-                    passwordHash,
-                    onboardingCompleted: u.onboardingCompleted ?? false,
-                    dashboardTourCompleted: false,
-                  }
-                : u,
-            ),
-            isAuthenticated: true,
-            isLoading: false,
-          })
-
-          await bindFinanceStoreToUser(sessionUser.id)
-          return { ok: true }
-        }
-
+        // E-mail já cadastrado (com ou sem senha legada): nunca permitir assumir a conta pelo cadastro.
         if (existingUser) {
           set({ isLoading: false })
           return { ok: false, reason: 'email_exists' }
         }
+
+        const passwordHash = await hashPassword(password)
 
         const newUser: User = {
           id: crypto.randomUUID(),
@@ -282,9 +254,18 @@ export const useAuthStore = create<AuthState>()(
 
       updateUserInfo: (info) => {
         const currentUser = get().user
-        if (!currentUser) return
+        if (!currentUser) return { ok: true }
         const name = info.name?.trim() || currentUser.name
         const email = info.email?.trim().toLowerCase() || currentUser.email
+        if (!isValidEmail(email)) {
+          return { ok: false, reason: 'invalid_email' }
+        }
+        const takenByOther = get().users.some(
+          (u) => u.id !== currentUser.id && u.email.toLowerCase() === email,
+        )
+        if (takenByOther) {
+          return { ok: false, reason: 'email_exists' }
+        }
         const updated: User = { ...currentUser, name, email }
         set({
           user: updated,
@@ -292,6 +273,7 @@ export const useAuthStore = create<AuthState>()(
             u.id === currentUser.id ? { ...u, name, email } : u,
           ),
         })
+        return { ok: true }
       },
 
       setSubscriptionStatus: (status) => {
@@ -367,7 +349,7 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: 'clarifi-auth',
-      version: 7,
+      version: 8,
       migrate: (persisted, fromVersion) => {
         const p = persisted as {
           user?: User | null
@@ -428,6 +410,14 @@ export const useAuthStore = create<AuthState>()(
           if (p.user) {
             p.user = { ...p.user, dashboardTourCompleted: true }
           }
+        }
+        if (fromVersion < 8) {
+          // v1.5 gravou o hash seed com um caractere errado: a conta demo nunca conseguia entrar.
+          p.users = p.users.map((u) =>
+            u.id === '1' && u.passwordHash === LEGACY_BROKEN_SEED_HASH
+              ? { ...u, passwordHash: SEED_DEMO_PASSWORD_HASH }
+              : u,
+          )
         }
         return p as {
           user: User | null

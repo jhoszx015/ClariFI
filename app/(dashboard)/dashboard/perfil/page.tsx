@@ -22,6 +22,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { useAuthStore } from '@/lib/store/auth-store'
+import { toast } from 'sonner'
 
 export default function PerfilPage() {
   const router = useRouter()
@@ -127,7 +128,16 @@ export default function PerfilPage() {
             </div>
             <Button
               type="button"
-              onClick={() => updateUserInfo({ name: editName, email: editEmail })}
+              onClick={() => {
+                const result = updateUserInfo({ name: editName, email: editEmail })
+                if (result.ok) {
+                  toast.success('Dados atualizados')
+                } else if (result.reason === 'email_exists') {
+                  toast.error('Este e-mail já está em uso por outra conta.')
+                } else {
+                  toast.error('Informe um e-mail válido.')
+                }
+              }}
             >
               Salvar alterações
             </Button>

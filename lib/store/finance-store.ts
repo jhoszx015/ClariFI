@@ -47,6 +47,24 @@ function normalizeBucketOrder(bo: unknown): AssetBucketKey[] {
   return [...filtered, ...DEFAULT_BUCKET_ORDER.filter((k) => !filtered.includes(k))]
 }
 
+/**
+ * Normaliza um cartão salvo e descarta dados sensíveis (número completo, CVC)
+ * que versões antigas gravavam no localStorage.
+ */
+function sanitizeStoredCreditCard(raw: unknown): CreditCardAccount {
+  const c = (raw ?? {}) as Record<string, unknown>
+  const fromLast4 = typeof c.lastFourDigits === 'string' ? c.lastFourDigits : ''
+  const fromNumber = typeof c.cardNumber === 'string' ? c.cardNumber : ''
+  const last4 = (fromLast4 || fromNumber).replace(/\D/g, '').slice(-4).padStart(4, '0')
+  return {
+    id: String(c.id ?? `cc-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`),
+    name: typeof c.name === 'string' && c.name.trim() ? c.name : 'Cartão',
+    lastFourDigits: last4,
+    expiry: typeof c.expiry === 'string' && /^\d{2}\/\d{2}$/.test(c.expiry) ? c.expiry : '12/30',
+    createdAt: toDateOrFallback(c.createdAt),
+  }
+}
+
 function formatAlertAmount(value: number) {
   return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 }
@@ -115,10 +133,10 @@ interface FinanceState {
   /** Meses com fatura marcada como paga (`YYYY-MM`). */
   invoicePaidMonths: string[]
   setCreditCardLimit: (limit: number) => void
-  addCreditCard: (card: { name: string; cardNumber: string; cvc: string; expiry: string }) => void
+  addCreditCard: (card: { name: string; lastFourDigits: string; expiry: string }) => void
   updateCreditCard: (
     id: string,
-    updates: Partial<{ name: string; cardNumber: string; cvc: string; expiry: string }>,
+    updates: Partial<{ name: string; lastFourDigits: string; expiry: string }>,
   ) => void
   removeCreditCard: (id: string) => void
   setExpectedMonthlyIncome: (value: number) => void
@@ -252,20 +270,18 @@ export const useFinanceStore = create<FinanceState>()(
         if (!Number.isFinite(v)) return
         set({ creditCardLimit: v })
       },
-      addCreditCard: ({ name, cardNumber, cvc, expiry }) => {
+      addCreditCard: ({ name, lastFourDigits, expiry }) => {
         const trimmed = name.trim()
-        const digits = cardNumber.replace(/\D/g, '')
-        const cvcDigits = cvc.replace(/\D/g, '')
+        const last4 = lastFourDigits.replace(/\D/g, '')
         const expiryNorm = expiry.trim()
-        if (!trimmed || digits.length < 13 || cvcDigits.length < 3 || !/^\d{2}\/\d{2}$/.test(expiryNorm)) {
+        if (!trimmed || last4.length !== 4 || !/^\d{2}\/\d{2}$/.test(expiryNorm)) {
           return
         }
         const id = `cc-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
         const card: CreditCardAccount = {
           id,
           name: trimmed,
-          cardNumber: digits,
-          cvc: cvcDigits,
+          lastFourDigits: last4,
           expiry: expiryNorm,
           createdAt: new Date(),
         }
@@ -282,13 +298,9 @@ export const useFinanceStore = create<FinanceState>()(
               const trimmed = updates.name.trim()
               if (trimmed) next.name = trimmed
             }
-            if (updates.cardNumber !== undefined) {
-              const digits = updates.cardNumber.replace(/\D/g, '')
-              if (digits.length >= 13) next.cardNumber = digits
-            }
-            if (updates.cvc !== undefined) {
-              const cvcDigits = updates.cvc.replace(/\D/g, '')
-              if (cvcDigits.length >= 3) next.cvc = cvcDigits
+            if (updates.lastFourDigits !== undefined) {
+              const last4 = updates.lastFourDigits.replace(/\D/g, '')
+              if (last4.length === 4) next.lastFourDigits = last4
             }
             if (updates.expiry !== undefined) {
               const expiryNorm = updates.expiry.trim()
@@ -668,14 +680,17 @@ export const useFinanceStore = create<FinanceState>()(
         const reasons: string[] = []
         const state = get()
         
-        // Rule 1: Amount significantly above category average
+        // Rule 1: Amount significantly above category average.
+        // Só compara com a média quando há histórico suficiente na categoria
+        // (antes, sem histórico, usava uma média fixa de R$ 500).
+        const MIN_CATEGORY_HISTORY = 3
         const categoryTransactions = state.transactions.filter(
           (t) => t.category === transaction.category && t.type === 'expense'
         )
         const rawAvg =
-          categoryTransactions.length > 0
+          categoryTransactions.length >= MIN_CATEGORY_HISTORY
             ? categoryTransactions.reduce((sum, t) => sum + t.amount, 0) / categoryTransactions.length
-            : 500
+            : 0
         const categoryAvg = Number.isFinite(rawAvg) && rawAvg > 0 ? rawAvg : 0
 
         if (categoryAvg > 0 && transaction.amount > categoryAvg * 2) {
@@ -706,9 +721,14 @@ export const useFinanceStore = create<FinanceState>()(
           reasons.push('Categoria com alto potencial de compra impulsiva')
         }
         
-        // Rule 4: Late night purchase (simulated based on current time)
-        const hour = new Date().getHours()
-        if (hour >= 22 || hour < 6) {
+        // Rule 4: Late night purchase — usa a data/hora da própria compra, não o momento do cadastro.
+        // Datas sem horário (meia-noite exata, comum em formulários só com dia) não contam.
+        const txDate = new Date(transaction.date)
+        const hasTime =
+          !Number.isNaN(txDate.getTime()) &&
+          (txDate.getHours() !== 0 || txDate.getMinutes() !== 0 || txDate.getSeconds() !== 0)
+        const hour = txDate.getHours()
+        if (hasTime && (hour >= 22 || hour < 6)) {
           score += 20
           reasons.push('Compra realizada em horário atípico')
         }
@@ -828,16 +848,13 @@ export const useFinanceStore = create<FinanceState>()(
           invoicePaidMonths: Array.isArray((p as { invoicePaidMonths?: string[] }).invoicePaidMonths)
             ? (p as { invoicePaidMonths: string[] }).invoicePaidMonths
             : [],
-          creditCards: Array.isArray((p as { creditCards?: CreditCardAccount[] }).creditCards)
-            ? (p as { creditCards: CreditCardAccount[] }).creditCards.map((c) => ({
-                ...c,
-                createdAt: toDateOrFallback(c.createdAt),
-              }))
+          creditCards: Array.isArray((p as { creditCards?: unknown[] }).creditCards)
+            ? (p as { creditCards: unknown[] }).creditCards.map(sanitizeStoredCreditCard)
             : [],
           dashboardSummary: calculateDashboardSummary(normalizedTransactions),
         }
       },
-      version: 13,
+      version: 14,
       migrate: (persistedState, version) => {
         let state = (persistedState ?? {}) as Record<string, unknown>
         if (version < 5) {
@@ -903,28 +920,14 @@ export const useFinanceStore = create<FinanceState>()(
             creditCards: Array.isArray(state.creditCards) ? state.creditCards : [],
           }
         }
-        if (version < 13) {
-          const legacy = Array.isArray(state.creditCards) ? state.creditCards : []
+        // v13 (formato número/CVC) foi substituído pela v14 abaixo, que também cobre os formatos antigos.
+        if (version < 14) {
+          // Remove número completo e CVC gravados por versões anteriores (mantém só os 4 últimos dígitos).
           state = {
             ...state,
-            creditCards: legacy
-              .map((raw) => {
-                const c = raw as Record<string, unknown>
-                if (typeof c.cardNumber === 'string' && typeof c.cvc === 'string' && typeof c.expiry === 'string') {
-                  return raw as CreditCardAccount
-                }
-                const lastFour =
-                  typeof c.lastFourDigits === 'string' ? c.lastFourDigits.replace(/\D/g, '').slice(-4) : '0000'
-                return {
-                  id: String(c.id ?? `cc-${Date.now()}`),
-                  name: String(c.name ?? 'Cartão'),
-                  cardNumber: `000000000000${lastFour}`.slice(-16),
-                  cvc: '000',
-                  expiry: '12/30',
-                  createdAt: toDateOrFallback(c.createdAt),
-                } satisfies CreditCardAccount
-              })
-              .filter(Boolean),
+            creditCards: Array.isArray(state.creditCards)
+              ? state.creditCards.map(sanitizeStoredCreditCard)
+              : [],
           }
         }
         return state as unknown as FinanceState
