@@ -12,7 +12,8 @@ import {
   type CoachSummary,
 } from '@/lib/ai/coach-summary'
 import { fetchCoachAnalysis } from '@/lib/ai/coach-analysis'
-import { Sparkles, ShieldCheck, History, Loader2 } from 'lucide-react'
+import { AI_UNAVAILABLE_MESSAGE, useAiAvailability } from '@/lib/ai/availability'
+import { Sparkles, ShieldCheck, History, Loader2, CircleOff } from 'lucide-react'
 
 const brl = (value: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value)
@@ -107,6 +108,7 @@ export function CoachAiAnalysis() {
     [transactions, goals, categoryLimits],
   )
   const enoughData = summary.transacoesNoMes >= COACH_MIN_MONTH_TRANSACTIONS
+  const unavailable = useAiAvailability() === 'unavailable'
 
   const [consent, setConsent] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -114,7 +116,7 @@ export function CoachAiAnalysis() {
   const [error, setError] = useState<string | null>(null)
 
   const handleAnalyze = async () => {
-    if (!consent || !enoughData || loading) return
+    if (!consent || !enoughData || loading || unavailable) return
     // Cópia congelada: o registro guarda exatamente o que saiu do navegador.
     const payload = structuredClone(summary)
     setLoading(true)
@@ -142,7 +144,12 @@ export function CoachAiAnalysis() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {!enoughData ? (
+        {unavailable ? (
+          <p role="status" className="flex items-start gap-2 text-sm text-muted-foreground">
+            <CircleOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            {AI_UNAVAILABLE_MESSAGE} As recomendações acima não dependem da IA.
+          </p>
+        ) : !enoughData ? (
           <p className="text-sm text-muted-foreground">
             Registre pelo menos {COACH_MIN_MONTH_TRANSACTIONS} transações neste mês para pedir uma análise. Com
             poucos dados, qualquer comentário seria especulação.
@@ -175,7 +182,7 @@ export function CoachAiAnalysis() {
           </>
         )}
 
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        {error && !unavailable && <p className="text-sm text-destructive">{error}</p>}
 
         {analysis && (
           <div className="space-y-3 rounded-lg border border-border/60 bg-muted/30 p-4 text-sm leading-relaxed">

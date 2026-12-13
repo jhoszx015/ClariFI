@@ -3,9 +3,10 @@
 import { useState, useRef, useLayoutEffect, useCallback } from 'react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
-import { Bot, Send, User, Loader2, MessageSquarePlus } from 'lucide-react'
+import { Bot, Send, User, Loader2, MessageSquarePlus, CircleOff } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { fetchAssistantReply } from '@/lib/ai/assistant-reply'
+import { AI_UNAVAILABLE_MESSAGE, useAiAvailability } from '@/lib/ai/availability'
 
 type Msg = { id: string; role: 'user' | 'assistant' | 'typing'; text: string }
 
@@ -43,6 +44,8 @@ export function AiAssistantChat({ variant = 'page', className }: Props) {
         ],
   )
   const scrollRef = useRef<HTMLDivElement>(null)
+  const availability = useAiAvailability()
+  const unavailable = availability === 'unavailable'
 
   useLayoutEffect(() => {
     const el = scrollRef.current
@@ -52,7 +55,7 @@ export function AiAssistantChat({ variant = 'page', className }: Props) {
 
   const send = useCallback(async () => {
     const text = input.trim()
-    if (!text) return
+    if (!text || unavailable) return
     const ts = Date.now()
     const userMsg: Msg = { id: `${ts}-u`, role: 'user', text }
     const typingId = `${ts}-typing`
@@ -62,7 +65,7 @@ export function AiAssistantChat({ variant = 'page', className }: Props) {
     setMessages((m) =>
       m.filter((x) => x.id !== typingId).concat({ id: `${Date.now()}-a`, role: 'assistant', text: reply }),
     )
-  }, [input])
+  }, [input, unavailable])
 
   const startNewChat = useCallback(() => {
     setMessages([
@@ -106,7 +109,8 @@ export function AiAssistantChat({ variant = 'page', className }: Props) {
                 key={s}
                 type="button"
                 onClick={() => setInput(s)}
-                className="rounded-full border border-border/60 bg-muted/30 px-2.5 py-1 text-left text-[11px] leading-snug text-foreground transition-colors hover:bg-muted/60"
+                disabled={unavailable}
+                className="rounded-full border border-border/60 bg-muted/30 px-2.5 py-1 text-left text-[11px] leading-snug text-foreground transition-colors hover:bg-muted/60 disabled:pointer-events-none disabled:opacity-50"
               >
                 {s}
               </button>
@@ -125,7 +129,7 @@ export function AiAssistantChat({ variant = 'page', className }: Props) {
           <div className="shrink-0 border-b px-4 py-3">
             <p className="text-sm font-medium">Conversa</p>
             <p className="text-xs text-muted-foreground">
-              Respostas geradas por IA quando a chave da API estiver configurada; caso contrário, orientações locais.
+              Respostas geradas por IA. Podem conter erros e não substituem um profissional.
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               {suggestions.map((s) => (
@@ -133,7 +137,8 @@ export function AiAssistantChat({ variant = 'page', className }: Props) {
                   key={s}
                   type="button"
                   onClick={() => setInput(s)}
-                  className="rounded-full border border-border/60 bg-muted/25 px-3 py-1.5 text-left text-xs text-foreground hover:bg-muted/50"
+                disabled={unavailable}
+                  className="rounded-full border border-border/60 bg-muted/25 px-3 py-1.5 text-left text-xs text-foreground hover:bg-muted/50 disabled:pointer-events-none disabled:opacity-50"
                 >
                   {s}
                 </button>
@@ -203,7 +208,17 @@ export function AiAssistantChat({ variant = 'page', className }: Props) {
         </div>
 
         <div className={cn('shrink-0 flex flex-col gap-2 border-t border-border/60', compact ? 'p-3' : 'p-4')}>
+          {unavailable && (
+            <p
+              role="status"
+              className="flex items-start gap-2 rounded-lg border border-border/60 bg-muted/40 px-3 py-2 text-xs leading-snug text-muted-foreground"
+            >
+              <CircleOff className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+              {AI_UNAVAILABLE_MESSAGE}
+            </p>
+          )}
           <Textarea
+            disabled={unavailable}
             placeholder="Pergunte qualquer coisa sobre seu dinheiro…"
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -216,7 +231,13 @@ export function AiAssistantChat({ variant = 'page', className }: Props) {
             className={cn('min-h-[56px] resize-none', compact && 'min-h-[52px] text-sm')}
           />
           <div className="flex justify-end">
-            <Button type="button" size={compact ? 'sm' : 'default'} className="gap-2" onClick={send}>
+            <Button
+              type="button"
+              size={compact ? 'sm' : 'default'}
+              className="gap-2"
+              onClick={send}
+              disabled={unavailable}
+            >
               Enviar
               <Send className="h-4 w-4" />
             </Button>
