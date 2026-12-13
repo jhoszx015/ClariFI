@@ -66,7 +66,7 @@ app/api/assistant/   rota do assistente de IA (servidor)
 components/          componentes de UI (components/ui = shadcn)
 lib/analytics/       cálculos puros: insights, coach, comportamento (com testes *.test.ts)
 lib/store/           stores Zustand (auth e finanças) e migrações de dados
-lib/data/            app-config.ts (configuração real) e mock-data.ts (demonstração, não usado)
+lib/data/            configuração do app (app-config.ts), logos de bancos e dados ilustrativos
 types/               tipos compartilhados
 tests/               utilitários de teste
 ```

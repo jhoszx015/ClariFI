@@ -2,7 +2,7 @@ import type { DiagnosisQuestion } from '@/types'
 
 /**
  * Configuração usada pelo app em produção (perguntas do diagnóstico, bancos do catálogo,
- * ícones e cores de categorias). Separada de `mock-data.ts`, que só tem dados de demonstração.
+ * ícones e cores de categorias).
  */
 
 // Diagnosis Questions
