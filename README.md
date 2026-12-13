@@ -48,11 +48,21 @@ Sem a chave, o app funciona normalmente e o assistente mostra "em configuração
 - Os dados financeiros de cada conta ficam separados na chave `clarifi:data:<id do usuário>`.
 - Conta de demonstração já cadastrada: `maria@email.com` / `123456` (começa sem dados). Para testar do zero, use **Cadastre-se**.
 
+## Saldo e patrimônio
+
+Dashboard, Contas e Investimentos usam a mesma regra (`lib/store/net-worth.ts`):
+
+- Contas de **Dinheiro e conta corrente** guardam um **saldo inicial**. O saldo atual é esse valor mais as receitas e menos as despesas vinculadas à conta (campo **Conta** ao lançar ou editar uma transação).
+- Investimentos, veículos, imóveis e dívidas valem o valor informado em Contas.
+- Transações sem conta vinculada, inclusive as de cartão de crédito, entram num total à parte que também conta no patrimônio. Quem só registra transações vê o mesmo saldo de antes.
+- **Lançamentos recorrentes** ("Repetir todo mês" em Nova transação) são criados quando a data chega, no mesmo dia de cada mês. Um lançamento recorrente excluído não volta; pausar não cria os meses parados.
+- O **Orçamento** começa vazio: o usuário define os valores, e o realizado vem das transações de cada categoria.
+
 ## O que é real e o que ainda não é
 
 | Recurso | Situação |
 | --- | --- |
-| Transações, metas, contas, cartão, controle de consumo, diagnóstico | funcionam com dados digitados pelo usuário |
+| Transações, recorrências, metas, contas, orçamento, cartão, controle de consumo, diagnóstico | funcionam com dados digitados pelo usuário |
 | Coach e alertas | regras calculadas sobre os dados do usuário |
 | Assistente de IA | funciona quando `ANTHROPIC_API_KEY` está configurada; não recebe os dados da conta |
 | Histórico de investimentos | **ilustrativo** (o valor atual vem de Contas; a evolução não é real) |
@@ -77,4 +87,4 @@ tests/               utilitários de teste
 npm test
 ```
 
-Os testes cobrem as funções puras de `lib/analytics` e `lib/store/finance-store-utils.ts` (resumo do painel, previsão de saldo, comparação mensal e recomendações do coach).
+Os testes cobrem as funções puras de `lib/analytics`, `lib/store` e `lib/data/budget-monarch.ts` (patrimônio, resumo do painel, lançamentos recorrentes, orçamento, previsão de saldo, comparação mensal e recomendações do coach).

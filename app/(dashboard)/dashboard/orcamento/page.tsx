@@ -126,7 +126,7 @@ export default function OrcamentoPage() {
           onClick={() => resetBudgetOverrides()}
         >
           <RotateCcw className="h-4 w-4" />
-          Restaurar padrão
+          Zerar valores orçados
         </Button>
       </div>
 
@@ -151,7 +151,7 @@ export default function OrcamentoPage() {
             },
             {
               label: 'Saldo do plano',
-              value: formatCurrency(planSummary.remaining),
+              value: planSummary.totalBudgeted > 0 ? formatCurrency(planSummary.remaining) : '—',
               valueClass:
                 planSummary.remaining >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive',
             },
@@ -166,6 +166,13 @@ export default function OrcamentoPage() {
           ))}
         </CardContent>
       </Card>
+
+      {planSummary.totalBudgeted === 0 && (
+        <div className="rounded-lg border border-dashed border-border/70 bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
+          Seu orçamento ainda está vazio. Defina quanto pretende gastar em cada linha; o valor realizado vem
+          das transações do mês em cada categoria.
+        </div>
+      )}
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
         <div className="space-y-1">

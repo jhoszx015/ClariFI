@@ -44,6 +44,7 @@ export type EmptyFinanceDataFields = {
   creditCards: []
   expectedMonthlyIncome: number
   invoicePaidMonths: []
+  recurringTransactions: []
 }
 
 export function createEmptyFinanceDataFields(): EmptyFinanceDataFields {
@@ -69,5 +70,6 @@ export function createEmptyFinanceDataFields(): EmptyFinanceDataFields {
     creditCards: [],
     expectedMonthlyIncome: 0,
     invoicePaidMonths: [],
+    recurringTransactions: [],
   }
 }

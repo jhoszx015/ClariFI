@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic'
 import { useMemo, useState } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useFinanceStore } from '@/lib/store/finance-store'
+import { computeNetWorth } from '@/lib/store/net-worth'
 import { TrendingUp, ArrowDownRight, ArrowUpRight, Wallet } from 'lucide-react'
 import { CompoundInterestCalculator } from '@/components/clarifi/compound-interest-calculator'
 import { DashboardPanelBack } from '@/components/clarifi/dashboard-panel-back'
@@ -35,9 +36,10 @@ export default function InvestimentosPage() {
   const [range, setRange] = useState<InvestmentChartRange>('6m')
 
   const investmentItems = accountBuckets.investments
+  // Mesma regra de Contas e do Dashboard (dívidas nesta categoria subtraem).
   const invTotal = useMemo(
-    () => investmentItems.reduce((s, x) => s + x.amount, 0),
-    [investmentItems],
+    () => computeNetWorth({ accountBuckets, transactions }).bucketTotals.investments,
+    [accountBuckets, transactions],
   )
 
   const hasInvestments = investmentItems.length > 0 || invTotal > 0

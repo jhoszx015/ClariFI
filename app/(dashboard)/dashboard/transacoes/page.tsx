@@ -24,10 +24,11 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { useFinanceStore } from '@/lib/store/finance-store'
+import { listLinkableAccounts } from '@/lib/store/net-worth'
 import { DashboardPanelBack } from '@/components/clarifi/dashboard-panel-back'
 import { FilterDateField } from '@/components/clarifi/filter-date-field'
 import { categoryConfig } from '@/lib/data/app-config'
-import type { FinanceScope, TransactionCategory, TransactionType } from '@/types'
+import type { AssetAccountItem, FinanceScope, TransactionCategory, TransactionType } from '@/types'
 import { Switch } from '@/components/ui/switch'
 import {
   Plus,
@@ -40,7 +41,11 @@ import {
   Pencil,
   Trash2,
   Lightbulb,
+  Repeat,
+  Pause,
+  Play,
 } from 'lucide-react'
+import Link from 'next/link'
 import { buildTransactionPageInsights } from '@/lib/analytics/transaction-page-insights'
 
 const formatCurrency = (value: number) => {
@@ -50,8 +55,65 @@ const formatCurrency = (value: number) => {
   }).format(value)
 }
 
+/** Data local no formato do input (yyyy-mm-dd). `toISOString` usaria UTC e trocaria o dia à noite. */
+function toDateInputValue(date: Date) {
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
 function todayDateInputValue() {
-  return new Date().toISOString().slice(0, 10)
+  return toDateInputValue(new Date())
+}
+
+/** Meio-dia local evita que o fuso horário mude o dia da transação. */
+function fromDateInputValue(value: string) {
+  return new Date(value + 'T12:00:00')
+}
+
+const NO_ACCOUNT = 'none'
+
+function AccountSelectField({
+  id,
+  accounts,
+  value,
+  onChange,
+}: {
+  id: string
+  accounts: AssetAccountItem[]
+  value: string
+  onChange: (value: string) => void
+}) {
+  if (accounts.length === 0) {
+    return (
+      <p className="text-xs text-muted-foreground">
+        Para acompanhar o saldo de cada conta,{' '}
+        <Link href="/dashboard/contas" className="font-medium text-primary underline-offset-2 hover:underline">
+          cadastre suas contas em Contas
+        </Link>{' '}
+        e vincule as transações a elas.
+      </p>
+    )
+  }
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id}>Conta</Label>
+      <Select value={value} onValueChange={onChange}>
+        <SelectTrigger id={id}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={NO_ACCOUNT}>Sem conta vinculada</SelectItem>
+          {accounts.map((a) => (
+            <SelectItem key={a.id} value={a.id}>
+              {a.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  )
 }
 
 const categoryLabels: Record<TransactionCategory, string> = {
@@ -77,6 +139,16 @@ function TransactionsPageContent() {
   const deleteTransaction = useFinanceStore((state) => state.deleteTransaction)
   const householdEnabled = useFinanceStore((state) => state.householdEnabled)
   const householdMembers = useFinanceStore((state) => state.householdMembers)
+  const accountBuckets = useFinanceStore((state) => state.accountBuckets)
+  const recurringTransactions = useFinanceStore((state) => state.recurringTransactions)
+  const addRecurringTransaction = useFinanceStore((state) => state.addRecurringTransaction)
+  const setRecurringTransactionActive = useFinanceStore((state) => state.setRecurringTransactionActive)
+  const removeRecurringTransaction = useFinanceStore((state) => state.removeRecurringTransaction)
+  const linkableAccounts = useMemo(() => listLinkableAccounts(accountBuckets), [accountBuckets])
+  const accountNameById = useMemo(
+    () => new Map(linkableAccounts.map((a) => [a.id, a.name])),
+    [linkableAccounts],
+  )
   
   const [searchTerm, setSearchTerm] = useState('')
   const [filterType, setFilterType] = useState<TransactionType | 'all'>('all')
@@ -112,6 +184,8 @@ function TransactionsPageContent() {
     scope: 'personal' as FinanceScope,
     participantId: 'user-me',
     date: todayDateInputValue(),
+    accountId: NO_ACCOUNT,
+    repeatMonthly: false,
   })
 
   const [editTransaction, setEditTransaction] = useState({
@@ -120,6 +194,8 @@ function TransactionsPageContent() {
     type: 'expense' as TransactionType,
     category: 'outros' as TransactionCategory,
     date: todayDateInputValue(),
+    accountId: NO_ACCOUNT,
+    isCard: false,
   })
 
   const filteredTransactions = useMemo(() => {
@@ -139,21 +215,40 @@ function TransactionsPageContent() {
 
   const handleAddTransaction = () => {
     if (!newTransaction.description || !newTransaction.amount) return
-    
-    addTransaction({
-      description: newTransaction.description,
-      amount: parseFloat(newTransaction.amount),
-      type: newTransaction.type,
-      category: newTransaction.category,
-      date: new Date(newTransaction.date + 'T12:00:00'),
-      ...(householdEnabled && newTransaction.type === 'expense'
-        ? {
-            scope: newTransaction.scope,
-            participantId:
-              newTransaction.scope === 'household' ? newTransaction.participantId : undefined,
-          }
-        : {}),
-    })
+    const amount = parseFloat(newTransaction.amount)
+    if (!Number.isFinite(amount) || amount <= 0) return
+    const accountId =
+      newTransaction.accountId !== NO_ACCOUNT && accountNameById.has(newTransaction.accountId)
+        ? newTransaction.accountId
+        : undefined
+
+    if (newTransaction.repeatMonthly) {
+      // O modelo recorrente cria esta primeira transação (se a data já chegou) e as dos meses seguintes.
+      addRecurringTransaction({
+        description: newTransaction.description,
+        amount,
+        type: newTransaction.type,
+        category: newTransaction.category,
+        startDate: fromDateInputValue(newTransaction.date),
+        accountId,
+      })
+    } else {
+      addTransaction({
+        description: newTransaction.description,
+        amount,
+        type: newTransaction.type,
+        category: newTransaction.category,
+        date: fromDateInputValue(newTransaction.date),
+        ...(accountId ? { accountId } : {}),
+        ...(householdEnabled && newTransaction.type === 'expense'
+          ? {
+              scope: newTransaction.scope,
+              participantId:
+                newTransaction.scope === 'household' ? newTransaction.participantId : undefined,
+            }
+          : {}),
+      })
+    }
     
     setNewTransaction({
       description: '',
@@ -163,6 +258,8 @@ function TransactionsPageContent() {
       scope: 'personal',
       participantId: 'user-me',
       date: todayDateInputValue(),
+      accountId: newTransaction.accountId,
+      repeatMonthly: false,
     })
     setIsAddModalOpen(false)
   }
@@ -175,19 +272,31 @@ function TransactionsPageContent() {
       amount: String(transaction.amount),
       type: transaction.type,
       category: transaction.category,
-      date: new Date(transaction.date).toISOString().slice(0, 10),
+      date: toDateInputValue(new Date(transaction.date)),
+      accountId: transaction.accountId ?? NO_ACCOUNT,
+      isCard: transaction.paymentMethod === 'cartao_credito',
     })
     setEditingId(id)
   }
 
   const handleUpdateTransaction = () => {
     if (!editingId || !editTransaction.description || !editTransaction.amount) return
+    const amount = parseFloat(editTransaction.amount)
+    if (!Number.isFinite(amount) || amount <= 0) return
     updateTransaction(editingId, {
       description: editTransaction.description,
-      amount: parseFloat(editTransaction.amount),
+      amount,
       type: editTransaction.type,
       category: editTransaction.category,
-      date: new Date(editTransaction.date),
+      date: fromDateInputValue(editTransaction.date),
+      ...(editTransaction.isCard
+        ? {}
+        : {
+            accountId:
+              editTransaction.accountId !== NO_ACCOUNT && accountNameById.has(editTransaction.accountId)
+                ? editTransaction.accountId
+                : undefined,
+          }),
     })
     setEditingId(null)
   }
@@ -303,7 +412,26 @@ function TransactionsPageContent() {
                   </Select>
                 </div>
               </div>
-              {householdEnabled && newTransaction.type === 'expense' && (
+              <AccountSelectField
+                id="new-account"
+                accounts={linkableAccounts}
+                value={newTransaction.accountId}
+                onChange={(v) => setNewTransaction({ ...newTransaction, accountId: v })}
+              />
+              <div className="flex items-start justify-between gap-3 rounded-lg border border-border/60 p-3">
+                <div className="space-y-0.5">
+                  <Label htmlFor="repeat-monthly">Repetir todo mês</Label>
+                  <p className="text-xs text-muted-foreground">
+                    Cria este lançamento automaticamente no mesmo dia de cada mês, a partir da data escolhida.
+                  </p>
+                </div>
+                <Switch
+                  id="repeat-monthly"
+                  checked={newTransaction.repeatMonthly}
+                  onCheckedChange={(on) => setNewTransaction({ ...newTransaction, repeatMonthly: on })}
+                />
+              </div>
+              {householdEnabled && !newTransaction.repeatMonthly && newTransaction.type === 'expense' && (
                 <div className="space-y-3 rounded-lg border border-border/60 p-3">
                   <div className="flex items-center justify-between gap-2">
                     <Label htmlFor="scope-house">Despesa da casa (compartilhada)</Label>
@@ -479,6 +607,63 @@ function TransactionsPageContent() {
         </CardContent>
       </Card>
 
+      {recurringTransactions.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Repeat className="h-4 w-4" />
+              Lançamentos recorrentes
+            </CardTitle>
+            <CardDescription>
+              Criados automaticamente no dia de cada mês. Remover um modelo não apaga as transações já criadas.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {recurringTransactions.map((r) => (
+              <div
+                key={r.id}
+                className="flex flex-col gap-2 rounded-lg border border-border/50 p-3 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="min-w-0">
+                  <p className="font-medium">
+                    {r.description}
+                    {!r.active && <span className="ml-2 text-xs font-normal text-muted-foreground">(pausado)</span>}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    <span className={r.type === 'income' ? 'text-primary' : 'text-destructive'}>
+                      {r.type === 'income' ? '+' : '-'}
+                      {formatCurrency(r.amount)}
+                    </span>{' '}
+                    · todo dia {r.dayOfMonth} · {categoryLabels[r.category]}
+                    {r.accountId && accountNameById.has(r.accountId) ? ` · ${accountNameById.get(r.accountId)}` : ''}
+                  </p>
+                </div>
+                <div className="flex shrink-0 gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1"
+                    onClick={() => setRecurringTransactionActive(r.id, !r.active)}
+                  >
+                    {r.active ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+                    {r.active ? 'Pausar' : 'Retomar'}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="text-destructive hover:text-destructive"
+                    onClick={() => removeRecurringTransaction(r.id)}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    <span className="sr-only">Remover lançamento recorrente</span>
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
+
       {/* Transactions List */}
       <Card>
         <CardHeader>
@@ -523,6 +708,12 @@ function TransactionsPageContent() {
                             Casa
                           </Badge>
                         )}
+                        {transaction.recurringId && (
+                          <Badge variant="outline" className="gap-1 text-xs">
+                            <Repeat className="h-3 w-3" />
+                            Recorrente
+                          </Badge>
+                        )}
                       </div>
                       <div className="flex items-center gap-2 text-sm text-muted-foreground">
                         <Badge variant="secondary" className="text-xs">
@@ -532,6 +723,9 @@ function TransactionsPageContent() {
                           <Calendar className="h-3 w-3" />
                           {new Date(transaction.date).toLocaleDateString('pt-BR')}
                         </span>
+                        {transaction.accountId && accountNameById.has(transaction.accountId) && (
+                          <span className="hidden sm:inline">· {accountNameById.get(transaction.accountId)}</span>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -655,6 +849,18 @@ function TransactionsPageContent() {
                 </Select>
               </div>
             </div>
+            {editTransaction.isCard ? (
+              <p className="text-xs text-muted-foreground">
+                Lançamento no cartão de crédito: não é vinculado a uma conta corrente.
+              </p>
+            ) : (
+              <AccountSelectField
+                id="edit-account"
+                accounts={linkableAccounts}
+                value={editTransaction.accountId}
+                onChange={(v) => setEditTransaction((prev) => ({ ...prev, accountId: v }))}
+              />
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditingId(null)}>
