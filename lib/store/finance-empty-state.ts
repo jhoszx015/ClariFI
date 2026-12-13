@@ -45,6 +45,7 @@ export type EmptyFinanceDataFields = {
   expectedMonthlyIncome: number
   invoicePaidMonths: []
   recurringTransactions: []
+  aiShareLog: []
 }
 
 export function createEmptyFinanceDataFields(): EmptyFinanceDataFields {
@@ -71,5 +72,6 @@ export function createEmptyFinanceDataFields(): EmptyFinanceDataFields {
     expectedMonthlyIncome: 0,
     invoicePaidMonths: [],
     recurringTransactions: [],
+    aiShareLog: [],
   }
 }

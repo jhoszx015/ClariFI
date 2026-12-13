@@ -101,8 +101,12 @@ export interface Transaction {
   date: Date
   /** Ausente ou `conta`: débito/PIX/conta. `cartao_credito`: lançamento no cartão. */
   paymentMethod?: TransactionPaymentMethod
+  /** Sinal de possível compra por impulso (hipótese do detector, não um julgamento). */
   isImpulsive?: boolean
+  /** Pontuação 0–100 do detector. */
   impulsiveScore?: number
+  /** Fatores que somaram pontos, com a explicação de cada um. */
+  impulseFactors?: ImpulseFactor[]
   bankConnection?: string
   /** Padrão: pessoal. Em modo compartilhado, despesas da casa usam `household`. */
   scope?: FinanceScope
@@ -117,6 +121,27 @@ export interface Transaction {
   accountId?: string
   /** Id do lançamento recorrente que gerou esta transação. */
   recurringId?: string
+}
+
+export interface ImpulseFactor {
+  id:
+    | 'above_category_average'
+    | 'above_typical_expense'
+    | 'impulse_prone_category'
+    | 'late_night'
+    | 'income_share'
+  points: number
+  label: string
+}
+
+/** Registro de um envio de dados ao provedor de IA (o que exatamente saiu do navegador). */
+export interface AiShareLogEntry {
+  id: string
+  sentAt: Date
+  purpose: 'coach_analysis'
+  /** Cópia exata do conteúdo enviado. */
+  payload: unknown
+  status: 'ok' | 'error'
 }
 
 /** Modelo de lançamento que se repete todo mês (salário, aluguel, assinaturas). */

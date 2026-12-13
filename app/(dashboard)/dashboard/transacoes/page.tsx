@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/dialog'
 import { useFinanceStore } from '@/lib/store/finance-store'
 import { listLinkableAccounts } from '@/lib/store/net-worth'
+import { ImpulseExplanation } from '@/components/clarifi/impulse-explanation'
 import { DashboardPanelBack } from '@/components/clarifi/dashboard-panel-back'
 import { FilterDateField } from '@/components/clarifi/filter-date-field'
 import { categoryConfig } from '@/lib/data/app-config'
@@ -698,9 +699,12 @@ function TransactionsPageContent() {
                       <div className="flex items-center gap-2">
                         <p className="font-medium">{transaction.description}</p>
                         {transaction.isImpulsive && (
-                          <Badge variant="destructive" className="gap-1 text-xs">
+                          <Badge
+                            variant="outline"
+                            className="gap-1 border-amber-500/50 text-xs text-amber-700 dark:text-amber-400"
+                          >
                             <AlertTriangle className="h-3 w-3" />
-                            Impulsiva
+                            Possível impulso
                           </Badge>
                         )}
                         {transaction.scope === 'household' && (
@@ -738,11 +742,7 @@ function TransactionsPageContent() {
                       {transaction.type === 'income' ? '+' : '-'}
                       {formatCurrency(transaction.amount)}
                     </p>
-                    {transaction.impulsiveScore !== undefined && transaction.impulsiveScore > 0 && (
-                      <p className="text-xs text-muted-foreground">
-                        Risco: {transaction.impulsiveScore}%
-                      </p>
-                    )}
+                    <ImpulseExplanation transaction={transaction} />
                     <div className="mt-2 flex justify-end gap-2">
                       <Button variant="outline" size="sm" onClick={() => handleStartEdit(transaction.id)}>
                         <Pencil className="h-4 w-4" />

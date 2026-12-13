@@ -161,7 +161,7 @@ export function buildCoachRecommendations(params: {
   if (flagged >= 3) {
     add('impulse', {
       title: 'Várias compras com sinal de impulso',
-      message: `${flagged} despesas deste mês tiveram sinais de compra por impulso (valor alto, categoria ou horário). Antes da próxima compra não essencial, tente esperar 24 horas.`,
+      message: `${flagged} despesas deste mês tiveram sinais de compra por impulso comparadas ao seu histórico (valor acima do habitual, horário ou peso na renda). Se não foram planejadas, experimente esperar 24 horas antes da próxima compra não essencial. Veja o motivo de cada sinal em Transações.`,
       category: 'behavior',
       priority: 'medium',
     })
