@@ -69,7 +69,12 @@ export default function ControlPage() {
   const [customRestriction, setCustomRestriction] = useState('')
 
   // Calculate stats
-  const impulsiveTransactions = transactions.filter((t) => t.isImpulsive)
+  // Só o mês atual, como diz o cartão (antes contava todo o histórico).
+  const now = new Date()
+  const impulsiveTransactions = transactions.filter((t) => {
+    const d = new Date(t.date)
+    return t.isImpulsive && d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()
+  })
   const totalImpulsiveSpending = impulsiveTransactions.reduce((sum, t) => sum + t.amount, 0)
   const blockedRestrictions = restrictions.filter((r) => r.isBlocked).length
 
@@ -109,7 +114,7 @@ export default function ControlPage() {
                 <CardTitle>Modo Foco Financeiro</CardTitle>
                 <CardDescription>
                   {focusModeEnabled
-                    ? 'Ativo — proteção extra contra compras impulsivas'
+                    ? 'Ativo — lembrete para evitar compras por impulso'
                     : 'Desativado - Ative para maior controle'}
                 </CardDescription>
               </div>
@@ -125,8 +130,8 @@ export default function ControlPage() {
                 <span className="font-medium">Modo Foco ativado!</span>
               </div>
               <p className="mt-1 text-sm text-muted-foreground">
-                Você receberá alertas adicionais antes de qualquer compra que possa ser impulsiva.
-                Apps e sites bloqueados estão inacessíveis.
+                Um lembrete para você evitar os apps e sites da sua lista de restrições. O ClariFI não
+                bloqueia apps nem sites no seu aparelho.
               </p>
             </div>
           </CardContent>
@@ -246,20 +251,22 @@ export default function ControlPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Compras Impulsivas
+              Possíveis impulsos
             </CardTitle>
             <AlertTriangle className="h-4 w-4 text-destructive" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-destructive">{impulsiveTransactions.length}</div>
-            <p className="text-xs text-muted-foreground">detectadas neste mês</p>
+            <p className="text-xs text-muted-foreground">
+              sinalizadas neste mês, comparando com o seu histórico
+            </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Valor em Impulsos
+              Valor sinalizado
             </CardTitle>
             <TrendingDown className="h-4 w-4 text-destructive" />
           </CardHeader>
@@ -267,7 +274,7 @@ export default function ControlPage() {
             <div className="text-2xl font-bold text-destructive">
               {formatCurrency(totalImpulsiveSpending)}
             </div>
-            <p className="text-xs text-muted-foreground">gastos impulsivos</p>
+            <p className="text-xs text-muted-foreground">em compras com sinal de impulso no mês</p>
           </CardContent>
         </Card>
 
@@ -449,7 +456,7 @@ export default function ControlPage() {
             {[
               {
                 title: 'Evite compras noturnas',
-                description: 'A maioria das compras impulsivas acontece após as 22h. Bloqueie apps nesse horário.',
+                description: 'Compras não planejadas costumam ser mais comuns à noite. Se isso acontece com você, evite apps de compra nesse horário.',
               },
               {
                 title: 'Use listas de compras',

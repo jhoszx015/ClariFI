@@ -505,8 +505,11 @@ export default function CartaoCreditoPage() {
                                   </Badge>
                                 )}
                                 {t.isImpulsive && (
-                                  <Badge variant="destructive" className="text-[10px]">
-                                    Atenção
+                                  <Badge
+                                    variant="outline"
+                                    className="border-amber-500/50 text-[10px] text-amber-700 dark:text-amber-400"
+                                  >
+                                    Possível impulso
                                   </Badge>
                                 )}
                                 {high && (

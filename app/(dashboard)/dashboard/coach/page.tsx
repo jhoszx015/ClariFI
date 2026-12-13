@@ -8,6 +8,7 @@ import { useCoachRecommendations } from '@/lib/analytics/use-coach-recommendatio
 import { DashboardPanelBack } from '@/components/clarifi/dashboard-panel-back'
 import { useAiAssistant } from '@/components/clarifi/ai-assistant-context'
 import { useAuthStore } from '@/lib/store/auth-store'
+import { CoachAiAnalysis } from '@/components/clarifi/coach-ai-analysis'
 import {
   Sparkles,
   TrendingUp,
@@ -103,7 +104,9 @@ export default function CoachPage() {
               {savingsRate.toFixed(1)}%
             </div>
             <p className="text-xs text-muted-foreground">
-              {savingsRate >= 20 ? 'Excelente! Acima da média.' : 'Tente chegar a 20% da renda'}
+              {savingsRate >= 20
+                ? 'Você está poupando 20% ou mais das receitas do mês.'
+                : 'Uma referência comum é poupar 20% das receitas.'}
             </p>
           </CardContent>
         </Card>
@@ -300,6 +303,9 @@ export default function CoachPage() {
           )}
         </CardContent>
       </Card>
+
+      {/* Análise opcional com IA (resumo agregado, com consentimento) */}
+      <CoachAiAnalysis />
 
       {/* Completed Recommendations */}
       {completedRecommendations.length > 0 && (

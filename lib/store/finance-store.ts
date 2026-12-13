@@ -15,6 +15,7 @@ import type {
   AssetBucketKey,
   CreditCardAccount,
   RecurringTransaction,
+  AiShareLogEntry,
 } from '@/types'
 import { DEFAULT_BUCKET_ORDER } from '@/types'
 import { buildMonthlyInsights } from '@/lib/analytics/finance-insights'
@@ -39,6 +40,7 @@ import {
   lastMonthBeforeResume,
 } from '@/lib/store/recurring-transactions'
 import { BUDGET_LINE_IDS } from '@/lib/data/budget-monarch'
+import { assessImpulse, impulseFields, reassessAllImpulses } from '@/lib/analytics/impulse-detector'
 import {
   inferBankInstitutionId,
   resolveBankLogoUrl,
@@ -152,6 +154,10 @@ interface FinanceState {
   removeRecurringTransaction: (id: string) => void
   /** Cria as transações recorrentes cuja data já chegou. */
   applyRecurringTransactions: (now?: Date) => void
+  /** Registro do que foi enviado ao provedor de IA (mais recentes primeiro). */
+  aiShareLog: AiShareLogEntry[]
+  addAiShareLogEntry: (entry: Omit<AiShareLogEntry, 'id' | 'sentAt'>) => void
+  clearAiShareLog: () => void
   setCreditCardLimit: (limit: number) => void
   addCreditCard: (card: { name: string; lastFourDigits: string; expiry: string }) => void
   updateCreditCard: (
@@ -233,7 +239,7 @@ interface FinanceState {
   recordBehaviorSnapshot: () => void
 
   // Impulse detection
-  detectImpulse: (transaction: Transaction) => { isImpulsive: boolean; score: number; reason?: string }
+  detectImpulse: (transaction: Transaction) => ReturnType<typeof assessImpulse>
 }
 
 export const useFinanceStore = create<FinanceState>()(
@@ -287,6 +293,16 @@ export const useFinanceStore = create<FinanceState>()(
       expectedMonthlyIncome: 0,
       invoicePaidMonths: [],
       recurringTransactions: [],
+      aiShareLog: [],
+      addAiShareLogEntry: (entry) => {
+        const full: AiShareLogEntry = {
+          ...entry,
+          id: `ai-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          sentAt: new Date(),
+        }
+        set((state) => ({ aiShareLog: [full, ...state.aiShareLog].slice(0, 20) }))
+      },
+      clearAiShareLog: () => set({ aiShareLog: [] }),
       addRecurringTransaction: ({ description, amount, type, category, startDate, accountId }) => {
         const trimmed = description.trim()
         const start = new Date(startDate)
@@ -619,11 +635,7 @@ export const useFinanceStore = create<FinanceState>()(
           id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         }
         
-        const impulseCheck = get().detectImpulse(newTransaction)
-        if (impulseCheck.isImpulsive) {
-          newTransaction.isImpulsive = true
-          newTransaction.impulsiveScore = impulseCheck.score
-        }
+        Object.assign(newTransaction, impulseFields(get().detectImpulse(newTransaction)))
 
         const txAlert = createTransactionAlert(newTransaction)
 
@@ -649,9 +661,12 @@ export const useFinanceStore = create<FinanceState>()(
 
       updateTransaction: (id, updates) => {
         set((state) => {
-          const nextTransactions = state.transactions.map((t) =>
-            t.id === id ? { ...t, ...updates } : t
-          )
+          const nextTransactions = state.transactions.map((t) => {
+            if (t.id !== id) return t
+            const updated = { ...t, ...updates }
+            // Valor, data, categoria ou tipo mudaram: reavalia o sinal de impulso.
+            return { ...updated, ...impulseFields(assessImpulse(updated, state.transactions)) }
+          })
           return {
             transactions: nextTransactions,
             dashboardSummary: calculateDashboardSummary(nextTransactions, state.accountBuckets),
@@ -757,87 +772,7 @@ export const useFinanceStore = create<FinanceState>()(
       },
 
       // Impulse detection logic
-      detectImpulse: (transaction) => {
-        if (transaction.type === 'income') {
-          return { isImpulsive: false, score: 0 }
-        }
-
-        let score = 0
-        const reasons: string[] = []
-        const state = get()
-        
-        // Rule 1: Amount significantly above category average.
-        // Só compara com a média quando há histórico suficiente na categoria
-        // (antes, sem histórico, usava uma média fixa de R$ 500).
-        const MIN_CATEGORY_HISTORY = 3
-        const categoryTransactions = state.transactions.filter(
-          (t) => t.category === transaction.category && t.type === 'expense'
-        )
-        const rawAvg =
-          categoryTransactions.length >= MIN_CATEGORY_HISTORY
-            ? categoryTransactions.reduce((sum, t) => sum + t.amount, 0) / categoryTransactions.length
-            : 0
-        const categoryAvg = Number.isFinite(rawAvg) && rawAvg > 0 ? rawAvg : 0
-
-        if (categoryAvg > 0 && transaction.amount > categoryAvg * 2) {
-          score += 30
-          const pctAbove = (transaction.amount / categoryAvg) * 100 - 100
-          if (Number.isFinite(pctAbove) && pctAbove >= 0) {
-            reasons.push(`Valor ${pctAbove.toFixed(0)}% acima da média da categoria`)
-          } else {
-            reasons.push('Valor acima do que costuma gastar nesta categoria')
-          }
-        }
-        
-        // Rule 2: Large absolute amount (>R$500)
-        if (transaction.amount > 500) {
-          score += 15
-        }
-        if (transaction.amount > 1000) {
-          score += 15
-        }
-        if (transaction.amount > 2000) {
-          score += 20
-        }
-        
-        // Rule 3: Categories prone to impulse buying
-        const impulseCategories = ['compras', 'lazer', 'alimentacao']
-        if (impulseCategories.includes(transaction.category)) {
-          score += 15
-          reasons.push('Categoria com alto potencial de compra impulsiva')
-        }
-        
-        // Rule 4: Late night purchase — usa a data/hora da própria compra, não o momento do cadastro.
-        // Datas sem horário (meia-noite exata, comum em formulários só com dia) não contam.
-        const txDate = new Date(transaction.date)
-        const hasTime =
-          !Number.isNaN(txDate.getTime()) &&
-          (txDate.getHours() !== 0 || txDate.getMinutes() !== 0 || txDate.getSeconds() !== 0)
-        const hour = txDate.getHours()
-        if (hasTime && (hour >= 22 || hour < 6)) {
-          score += 20
-          reasons.push('Compra realizada em horário atípico')
-        }
-        
-        // Rule 5: Impact on budget (>15% of monthly income) — only when income is known
-        const monthlyIncome = state.dashboardSummary.monthlyIncome
-        const incomeOk = Number.isFinite(monthlyIncome) && monthlyIncome > 0
-        if (incomeOk && transaction.amount > monthlyIncome * 0.15) {
-          score += 25
-          const pct = (transaction.amount / monthlyIncome) * 100
-          if (Number.isFinite(pct) && pct <= 999) {
-            reasons.push(`Representa ${pct.toFixed(0)}% da renda mensal`)
-          } else {
-            reasons.push('Representa uma parte relevante da sua renda mensal.')
-          }
-        }
-        
-        return {
-          isImpulsive: score >= 40,
-          score: Math.min(score, 100),
-          reason: reasons.length > 0 ? reasons.join('. ') + '.' : undefined,
-        }
-      },
+      detectImpulse: (transaction) => assessImpulse(transaction, get().transactions),
     }),
     {
       name: 'clarifi-finance',
@@ -864,6 +799,7 @@ export const useFinanceStore = create<FinanceState>()(
           bucketOrder: AssetBucketKey[]
           budgetBudgetedByLineId: Record<string, number>
           recurringTransactions: RecurringTransaction[]
+          aiShareLog: AiShareLogEntry[]
         }>
         const normalizedTransactions = (p.transactions ?? empty.transactions).map((t) => ({
           ...t,
@@ -931,6 +867,10 @@ export const useFinanceStore = create<FinanceState>()(
           behaviorHistory: p.behaviorHistory ?? empty.behaviorHistory,
           accountBuckets: normalizedBuckets,
           recurringTransactions: normalizedRecurring,
+          aiShareLog: (Array.isArray(p.aiShareLog) ? p.aiShareLog : []).map((e) => ({
+            ...e,
+            sentAt: toDateOrFallback(e.sentAt),
+          })),
           bucketOrder: normalizeBucketOrder(p.bucketOrder),
           budgetBudgetedByLineId: p.budgetBudgetedByLineId ?? empty.budgetBudgetedByLineId,
           creditCardLimit:
@@ -950,7 +890,7 @@ export const useFinanceStore = create<FinanceState>()(
           dashboardSummary: calculateDashboardSummary(normalizedTransactions, normalizedBuckets),
         }
       },
-      version: 15,
+      version: 16,
       migrate: (persistedState, version) => {
         let state = (persistedState ?? {}) as Record<string, unknown>
         if (version < 5) {
@@ -1037,6 +977,18 @@ export const useFinanceStore = create<FinanceState>()(
             ),
           }
         }
+        if (version < 16) {
+          // O detector antigo marcava compras por valor fixo e sem histórico mínimo.
+          // Reavalia tudo com a regra nova, que guarda a explicação de cada sinal.
+          const transactions = Array.isArray(state.transactions)
+            ? (state.transactions as Transaction[]).map((t) => ({ ...t, date: toDateOrFallback(t.date) }))
+            : []
+          state = {
+            ...state,
+            transactions: reassessAllImpulses(transactions),
+            aiShareLog: Array.isArray(state.aiShareLog) ? state.aiShareLog : [],
+          }
+        }
         return state as unknown as FinanceState
       },
       partialize: (state) => ({
@@ -1062,6 +1014,7 @@ export const useFinanceStore = create<FinanceState>()(
         expectedMonthlyIncome: state.expectedMonthlyIncome,
         invoicePaidMonths: state.invoicePaidMonths,
         recurringTransactions: state.recurringTransactions,
+        aiShareLog: state.aiShareLog,
       }),
     }
   )

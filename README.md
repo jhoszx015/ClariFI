@@ -58,12 +58,20 @@ Dashboard, Contas e Investimentos usam a mesma regra (`lib/store/net-worth.ts`):
 - **Lançamentos recorrentes** ("Repetir todo mês" em Nova transação) são criados quando a data chega, no mesmo dia de cada mês. Um lançamento recorrente excluído não volta; pausar não cria os meses parados.
 - O **Orçamento** começa vazio: o usuário define os valores, e o realizado vem das transações de cada categoria.
 
+## Inteligência financeira
+
+- **Detector de possível impulso** (`lib/analytics/impulse-detector.ts`): só avalia com pelo menos 10 despesas registradas, compara cada compra com o padrão da própria pessoa (média da categoria, despesa típica, peso nas receitas do mês, horário) e guarda o motivo de cada ponto. A tela fala em "possível impulso" e mostra "Por que este sinal?".
+- **Análise do mês com IA** (Coach): a pessoa vê exatamente o que será enviado e autoriza cada envio. O resumo (`lib/ai/coach-summary.ts`) leva só totais por categoria, taxa de poupança, limites, progresso das metas e quantidade de sinais. Não leva descrições, nomes de metas ou de contas, nome nem e-mail. O servidor (`/api/coach`) rejeita qualquer campo fora desse formato. Cada envio fica registrado no navegador, com o conteúdo exato, e pode ser apagado.
+- A IA é instruída a usar só os números recebidos, falar em hipóteses e não recomendar investimentos. A resposta aparece com aviso de que não é aconselhamento financeiro.
+
 ## O que é real e o que ainda não é
 
 | Recurso | Situação |
 | --- | --- |
 | Transações, recorrências, metas, contas, orçamento, cartão, controle de consumo, diagnóstico | funcionam com dados digitados pelo usuário |
 | Coach e alertas | regras calculadas sobre os dados do usuário |
+| Sinal de possível impulso | detector com histórico mínimo e explicação de cada fator (ver abaixo) |
+| Análise do mês com IA (Coach) | opcional; envia só um resumo agregado, com consentimento a cada envio |
 | Assistente de IA | funciona quando `ANTHROPIC_API_KEY` está configurada; não recebe os dados da conta |
 | Histórico de investimentos | **ilustrativo** (o valor atual vem de Contas; a evolução não é real) |
 | Conexão bancária / Open Finance | **não disponível** ("Em breve") |
@@ -73,6 +81,8 @@ Dashboard, Contas e Investimentos usam a mesma regra (`lib/store/net-worth.ts`):
 ```
 app/                 rotas (App Router); app/(dashboard)/dashboard/* são as telas logadas
 app/api/assistant/   rota do assistente de IA (servidor)
+app/api/coach/       rota da análise do coach com IA (servidor)
+lib/ai/              resumo enviado à IA, clientes das rotas e peças comuns do servidor
 components/          componentes de UI (components/ui = shadcn)
 lib/analytics/       cálculos puros: insights, coach, comportamento (com testes *.test.ts)
 lib/store/           stores Zustand (auth e finanças) e migrações de dados
@@ -87,4 +97,4 @@ tests/               utilitários de teste
 npm test
 ```
 
-Os testes cobrem as funções puras de `lib/analytics`, `lib/store` e `lib/data/budget-monarch.ts` (patrimônio, resumo do painel, lançamentos recorrentes, orçamento, previsão de saldo, comparação mensal e recomendações do coach).
+Os testes cobrem as funções puras de `lib/analytics`, `lib/store`, `lib/ai` e `lib/data/budget-monarch.ts` (patrimônio, resumo do painel, lançamentos recorrentes, orçamento, previsão de saldo, comparação mensal, recomendações do coach, detector de impulso e resumo enviado à IA).
