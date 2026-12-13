@@ -62,6 +62,7 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible'
 import { useFinanceStore } from '@/lib/store/finance-store'
+import { computeNetWorth, isLinkableAccount } from '@/lib/store/net-worth'
 import type { AccountBucketsState, AssetAccountItem, AssetBucketKey } from '@/types'
 import { DEFAULT_BUCKET_ORDER } from '@/types'
 import { cn, parseMoneyBr } from '@/lib/utils'
@@ -139,38 +140,6 @@ function SortableBucketCard({
   )
 }
 
-function itemSignedAmount(item: AssetAccountItem) {
-  return item.kind === 'liability' ? -item.amount : item.amount
-}
-
-function bucketTotal(buckets: AccountBucketsState, k: AssetBucketKey) {
-  return buckets[k].reduce((s, x) => s + itemSignedAmount(x), 0)
-}
-
-function liabilitiesTotal(buckets: AccountBucketsState) {
-  let s = 0
-  for (const k of BUCKET_IDS) {
-    for (const row of buckets[k]) {
-      if (row.kind === 'liability') s += row.amount
-    }
-  }
-  return s
-}
-
-function assetsTotal(buckets: AccountBucketsState) {
-  let s = 0
-  for (const k of BUCKET_IDS) {
-    for (const row of buckets[k]) {
-      if (row.kind !== 'liability') s += row.amount
-    }
-  }
-  return s
-}
-
-function bucketAssetsOnly(buckets: AccountBucketsState, k: AssetBucketKey) {
-  return buckets[k].filter((x) => x.kind !== 'liability').reduce((s, x) => s + x.amount, 0)
-}
-
 function findBucketForItemId(buckets: AccountBucketsState, itemId: string): AssetBucketKey | null {
   for (const k of BUCKET_IDS) {
     if (buckets[k].some((x) => x.id === itemId)) return k
@@ -205,6 +174,8 @@ function BucketDropZone({
 function DraggableAccountRow({
   item,
   bucketKey,
+  balance,
+  movements,
   index,
   total,
   onEdit,
@@ -214,6 +185,10 @@ function DraggableAccountRow({
 }: {
   item: AssetAccountItem
   bucketKey: AssetBucketKey
+  /** Valor atual (saldo inicial + transações vinculadas, nas contas correntes). */
+  balance: number
+  /** Soma das transações vinculadas; `undefined` quando a conta não recebe transações. */
+  movements?: number
   index: number
   total: number
   onEdit: () => void
@@ -253,9 +228,15 @@ function DraggableAccountRow({
           )}
         >
           {item.kind === 'liability' ? '−' : ''}
-          {formatCurrency(item.amount)}
+          {formatCurrency(balance)}
           {item.kind === 'liability' ? ' · passivo' : ''}
         </p>
+        {movements !== undefined && movements !== 0 && (
+          <p className="text-[11px] tabular-nums text-muted-foreground/80">
+            Saldo inicial {formatCurrency(item.amount)} {movements > 0 ? '+' : '−'}{' '}
+            {formatCurrency(Math.abs(movements))} em transações
+          </p>
+        )}
       </div>
       <div
         className="flex shrink-0 items-center gap-0.5"
@@ -294,6 +275,7 @@ function DraggableAccountRow({
 
 export function ContasMonarchView() {
   const accountBuckets = useFinanceStore((s) => s.accountBuckets)
+  const transactions = useFinanceStore((s) => s.transactions)
   const moveAccountBetweenBuckets = useFinanceStore((s) => s.moveAccountBetweenBuckets)
   const reorderAccountsInBucket = useFinanceStore((s) => s.reorderAccountsInBucket)
   const addAccountItem = useFinanceStore((s) => s.addAccountItem)
@@ -324,28 +306,24 @@ export function ContasMonarchView() {
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<{ bucket: AssetBucketKey; id: string } | null>(null)
 
-  const grandTotal = useMemo(() => {
-    return DEFAULT_BUCKET_ORDER.reduce((s, k) => s + bucketTotal(accountBuckets, k), 0)
-  }, [accountBuckets])
-
-  const totalsByBucket = useMemo(() => {
-    const o = {} as Record<AssetBucketKey, number>
-    for (const k of DEFAULT_BUCKET_ORDER) {
-      o[k] = bucketTotal(accountBuckets, k)
-    }
-    return o
-  }, [accountBuckets])
+  // Mesma regra do Dashboard e de Investimentos (lib/store/net-worth.ts).
+  const netWorth = useMemo(
+    () => computeNetWorth({ accountBuckets, transactions }),
+    [accountBuckets, transactions],
+  )
+  const grandTotal = netWorth.netWorth
+  const totalAssets = netWorth.assets
+  const totalLiabilities = netWorth.liabilities
 
   const totalsByBucketAssets = useMemo(() => {
     const o = {} as Record<AssetBucketKey, number>
     for (const k of DEFAULT_BUCKET_ORDER) {
-      o[k] = bucketAssetsOnly(accountBuckets, k)
+      o[k] = accountBuckets[k]
+        .filter((x) => x.kind !== 'liability')
+        .reduce((sum, x) => sum + (netWorth.itemBalances[x.id] ?? 0), 0)
     }
     return o
-  }, [accountBuckets])
-
-  const totalAssets = useMemo(() => assetsTotal(accountBuckets), [accountBuckets])
-  const totalLiabilities = useMemo(() => liabilitiesTotal(accountBuckets), [accountBuckets])
+  }, [accountBuckets, netWorth])
 
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
@@ -416,6 +394,12 @@ export function ContasMonarchView() {
     reorderAccountsInBucket(bucket, arrayMove(list.map((x) => x.id), idx, idx + 1))
   }
 
+  const editItem = editId ? accountBuckets[editBucket].find((x) => x.id === editId) : undefined
+  const editIsLinkable = editItem ? isLinkableAccount(editItem, editBucket) : false
+  const deleteLinkedCount = deleteTarget
+    ? transactions.filter((t) => t.accountId === deleteTarget.id).length
+    : 0
+
   const openEdit = (bucket: AssetBucketKey, item: AssetAccountItem) => {
     setEditBucket(bucket)
     setEditId(item.id)
@@ -468,7 +452,8 @@ export function ContasMonarchView() {
     for (const { key, label } of BUCKET_ORDER) {
       for (const row of accountBuckets[key]) {
         const tipo = row.kind === 'liability' ? 'Passivo' : 'Ativo'
-        lines.push(`${label};"${row.name.replace(/"/g, '""')}";${row.amount.toFixed(2)};${tipo}`)
+        const value = netWorth.itemBalances[row.id] ?? row.amount
+        lines.push(`${label};"${row.name.replace(/"/g, '""')}";${value.toFixed(2)};${tipo}`)
       }
     }
     const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' })
@@ -517,6 +502,13 @@ export function ContasMonarchView() {
             <p className="mt-2 text-sm text-muted-foreground">
               Ativos {formatCurrency(totalAssets)} · O que você deve {formatCurrency(totalLiabilities)}
             </p>
+            {netWorth.unassignedNet !== 0 && (
+              <p className="mt-1 text-sm text-muted-foreground">
+                Inclui {netWorth.unassignedNet < 0 ? '−' : ''}
+                {formatCurrency(Math.abs(netWorth.unassignedNet))} de transações sem conta vinculada (inclusive
+                cartão). Vincule cada transação a uma conta em Transações.
+              </p>
+            )}
             <p className="mt-3 text-xs text-muted-foreground">
               Segure e arraste uma categoria ou conta em qualquer lugar dela para reorganizar.
             </p>
@@ -533,7 +525,7 @@ export function ContasMonarchView() {
                 const meta = BUCKET_ORDER.find((b) => b.key === key)
                 if (!meta) return null
                 const { label } = meta
-                const total = bucketTotal(accountBuckets, key)
+                const total = netWorth.bucketTotals[key]
                 const open = openBuckets[key]
                 const items = accountBuckets[key]
                 return (
@@ -583,6 +575,12 @@ export function ContasMonarchView() {
                                     key={item.id}
                                     item={item}
                                     bucketKey={key}
+                                    balance={netWorth.itemBalances[item.id] ?? item.amount}
+                                    movements={
+                                      isLinkableAccount(item, key)
+                                        ? (netWorth.movementsByAccount[item.id] ?? 0)
+                                        : undefined
+                                    }
                                     index={index}
                                     total={items.length}
                                     onEdit={() => openEdit(key, item)}
@@ -751,7 +749,9 @@ export function ContasMonarchView() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="acc-amt">Valor (R$)</Label>
+                <Label htmlFor="acc-amt">
+                  {newBucket === 'cash' && !newIsLiability ? 'Saldo inicial (R$)' : 'Valor (R$)'}
+                </Label>
                 <Input
                   id="acc-amt"
                   inputMode="decimal"
@@ -759,6 +759,12 @@ export function ContasMonarchView() {
                   onChange={(e) => setNewAmount(e.target.value)}
                   placeholder="0,00"
                 />
+                {newBucket === 'cash' && !newIsLiability && (
+                  <p className="text-xs text-muted-foreground">
+                    Saldo antes das transações que você vincular a esta conta. O saldo atual soma as receitas e
+                    subtrai as despesas vinculadas.
+                  </p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label>Categoria</Label>
@@ -805,13 +811,18 @@ export function ContasMonarchView() {
                 <Input id="edit-name" value={editName} onChange={(e) => setEditName(e.target.value)} />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="edit-amt">Valor (R$)</Label>
+                <Label htmlFor="edit-amt">{editIsLinkable ? 'Saldo inicial (R$)' : 'Valor (R$)'}</Label>
                 <Input
                   id="edit-amt"
                   inputMode="decimal"
                   value={editAmount}
                   onChange={(e) => setEditAmount(e.target.value)}
                 />
+                {editIsLinkable && (
+                  <p className="text-xs text-muted-foreground">
+                    O saldo atual é este valor mais as transações vinculadas à conta.
+                  </p>
+                )}
               </div>
             </div>
             <DialogFooter>
@@ -831,6 +842,8 @@ export function ContasMonarchView() {
               <AlertDialogTitle>Excluir conta?</AlertDialogTitle>
               <AlertDialogDescription>
                 Esta ação não pode ser desfeita. A conta será removida desta categoria.
+                {deleteLinkedCount > 0 &&
+                  ` ${deleteLinkedCount === 1 ? 'A transação vinculada continua' : `As ${deleteLinkedCount} transações vinculadas continuam`} no histórico, sem conta.`}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

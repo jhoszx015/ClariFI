@@ -14,6 +14,7 @@ import type {
   AccountBucketsState,
   AssetBucketKey,
   CreditCardAccount,
+  RecurringTransaction,
 } from '@/types'
 import { DEFAULT_BUCKET_ORDER } from '@/types'
 import { buildMonthlyInsights } from '@/lib/analytics/finance-insights'
@@ -33,6 +34,11 @@ import {
   toDateOrFallback,
   type DashboardSummary,
 } from '@/lib/store/finance-store-utils'
+import {
+  generateDueRecurringTransactions,
+  lastMonthBeforeResume,
+} from '@/lib/store/recurring-transactions'
+import { BUDGET_LINE_IDS } from '@/lib/data/budget-monarch'
 import {
   inferBankInstitutionId,
   resolveBankLogoUrl,
@@ -131,6 +137,21 @@ interface FinanceState {
   expectedMonthlyIncome: number
   /** Meses com fatura marcada como paga (`YYYY-MM`). */
   invoicePaidMonths: string[]
+  /** Lançamentos que se repetem todo mês. */
+  recurringTransactions: RecurringTransaction[]
+  addRecurringTransaction: (input: {
+    description: string
+    amount: number
+    type: Transaction['type']
+    category: TransactionCategory
+    startDate: Date
+    accountId?: string
+  }) => void
+  setRecurringTransactionActive: (id: string, active: boolean) => void
+  /** Remove o modelo; as transações já criadas continuam no histórico. */
+  removeRecurringTransaction: (id: string) => void
+  /** Cria as transações recorrentes cuja data já chegou. */
+  applyRecurringTransactions: (now?: Date) => void
   setCreditCardLimit: (limit: number) => void
   addCreditCard: (card: { name: string; lastFourDigits: string; expiry: string }) => void
   updateCreditCard: (
@@ -259,11 +280,70 @@ export const useFinanceStore = create<FinanceState>()(
           setFinancePersistWritesEnabled(true)
           set({ financeHydrated: true, activeUserId: userId })
         }
+        get().applyRecurringTransactions()
       },
       creditCardLimit: 5000,
       creditCards: [],
       expectedMonthlyIncome: 0,
       invoicePaidMonths: [],
+      recurringTransactions: [],
+      addRecurringTransaction: ({ description, amount, type, category, startDate, accountId }) => {
+        const trimmed = description.trim()
+        const start = new Date(startDate)
+        if (!trimmed || !Number.isFinite(amount) || amount <= 0 || Number.isNaN(start.getTime())) return
+        const template: RecurringTransaction = {
+          id: `rt-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+          description: trimmed,
+          amount,
+          type,
+          category,
+          dayOfMonth: start.getDate(),
+          startDate: start,
+          ...(accountId ? { accountId } : {}),
+          active: true,
+          createdAt: new Date(),
+        }
+        set((state) => ({ recurringTransactions: [...state.recurringTransactions, template] }))
+        get().applyRecurringTransactions()
+      },
+      setRecurringTransactionActive: (id, active) => {
+        set((state) => ({
+          recurringTransactions: state.recurringTransactions.map((r) =>
+            r.id !== id || r.active === active
+              ? r
+              : {
+                  ...r,
+                  active,
+                  ...(active ? { lastGeneratedMonth: lastMonthBeforeResume(r.lastGeneratedMonth) } : {}),
+                },
+          ),
+        }))
+        if (active) get().applyRecurringTransactions()
+      },
+      removeRecurringTransaction: (id) => {
+        set((state) => ({
+          recurringTransactions: state.recurringTransactions.filter((r) => r.id !== id),
+        }))
+      },
+      applyRecurringTransactions: (now = new Date()) => {
+        const state = get()
+        if (state.recurringTransactions.length === 0) return
+        const result = generateDueRecurringTransactions(state.recurringTransactions, now)
+        const existingIds = new Set(state.transactions.map((t) => t.id))
+        const fresh = result.transactions.filter((t) => !existingIds.has(t.id))
+        const templatesChanged = result.templates.some((t, i) => t !== state.recurringTransactions[i])
+        if (fresh.length === 0 && !templatesChanged) return
+        set((s) => {
+          const nextTransactions = [...fresh, ...s.transactions].sort(
+            (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
+          )
+          return {
+            recurringTransactions: result.templates,
+            transactions: nextTransactions,
+            dashboardSummary: calculateDashboardSummary(nextTransactions, s.accountBuckets),
+          }
+        })
+      },
       setCreditCardLimit: (limit) => {
         const v = Math.max(0, Number(limit))
         if (!Number.isFinite(v)) return
@@ -352,12 +432,14 @@ export const useFinanceStore = create<FinanceState>()(
           const insertAt =
             toIndex === undefined ? toList.length : Math.max(0, Math.min(toList.length, toIndex))
           toList.splice(insertAt, 0, item)
+          const accountBuckets = {
+            ...state.accountBuckets,
+            [from]: fromList,
+            [to]: toList,
+          }
           return {
-            accountBuckets: {
-              ...state.accountBuckets,
-              [from]: fromList,
-              [to]: toList,
-            },
+            accountBuckets,
+            dashboardSummary: calculateDashboardSummary(state.transactions, accountBuckets),
           }
         })
       },
@@ -373,8 +455,8 @@ export const useFinanceStore = create<FinanceState>()(
       },
       addAccountItem: (bucket, { name, amount, kind }) => {
         const id = `ab-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
-        set((state) => ({
-          accountBuckets: {
+        set((state) => {
+          const accountBuckets = {
             ...state.accountBuckets,
             [bucket]: [
               ...state.accountBuckets[bucket],
@@ -385,12 +467,16 @@ export const useFinanceStore = create<FinanceState>()(
                 ...(kind ? { kind } : {}),
               },
             ],
-          },
-        }))
+          }
+          return {
+            accountBuckets,
+            dashboardSummary: calculateDashboardSummary(state.transactions, accountBuckets),
+          }
+        })
       },
       updateAccountItem: (bucket, itemId, updates) => {
-        set((state) => ({
-          accountBuckets: {
+        set((state) => {
+          const accountBuckets = {
             ...state.accountBuckets,
             [bucket]: state.accountBuckets[bucket].map((row) =>
               row.id === itemId
@@ -402,22 +488,46 @@ export const useFinanceStore = create<FinanceState>()(
                   }
                 : row,
             ),
-          },
-        }))
+          }
+          return {
+            accountBuckets,
+            dashboardSummary: calculateDashboardSummary(state.transactions, accountBuckets),
+          }
+        })
       },
       removeAccountItem: (bucket, itemId) => {
-        set((state) => ({
-          accountBuckets: {
+        set((state) => {
+          const accountBuckets = {
             ...state.accountBuckets,
             [bucket]: state.accountBuckets[bucket].filter((row) => row.id !== itemId),
-          },
-        }))
+          }
+          // Transações e recorrências da conta removida passam a "sem conta vinculada".
+          const transactions = state.transactions.map((t) => {
+            if (t.accountId !== itemId) return t
+            const next = { ...t }
+            delete next.accountId
+            return next
+          })
+          const recurringTransactions = state.recurringTransactions.map((r) => {
+            if (r.accountId !== itemId) return r
+            const next = { ...r }
+            delete next.accountId
+            return next
+          })
+          return {
+            accountBuckets,
+            transactions,
+            recurringTransactions,
+            dashboardSummary: calculateDashboardSummary(transactions, accountBuckets),
+          }
+        })
       },
       dashboardSummary: calculateDashboardSummary([]),
       getMonthlyInsights: (referenceDate) =>
         buildMonthlyInsights({
           transactions: get().transactions,
-          totalBalance: get().dashboardSummary.totalBalance,
+          // Previsão de saldo parte do dinheiro disponível, não de bens como imóveis e veículos.
+          totalBalance: get().dashboardSummary.liquidBalance,
           referenceDate,
         }),
 
@@ -506,7 +616,7 @@ export const useFinanceStore = create<FinanceState>()(
           ...transaction,
           scope,
           participantId,
-          id: String(Date.now()),
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         }
         
         const impulseCheck = get().detectImpulse(newTransaction)
@@ -521,7 +631,7 @@ export const useFinanceStore = create<FinanceState>()(
           const nextTransactions = [newTransaction, ...state.transactions]
           return {
             transactions: nextTransactions,
-            dashboardSummary: calculateDashboardSummary(nextTransactions),
+            dashboardSummary: calculateDashboardSummary(nextTransactions, state.accountBuckets),
             alerts: [txAlert, ...state.alerts],
           }
         })
@@ -532,7 +642,7 @@ export const useFinanceStore = create<FinanceState>()(
           const nextTransactions = state.transactions.filter((t) => t.id !== id)
           return {
             transactions: nextTransactions,
-            dashboardSummary: calculateDashboardSummary(nextTransactions),
+            dashboardSummary: calculateDashboardSummary(nextTransactions, state.accountBuckets),
           }
         })
       },
@@ -544,7 +654,7 @@ export const useFinanceStore = create<FinanceState>()(
           )
           return {
             transactions: nextTransactions,
-            dashboardSummary: calculateDashboardSummary(nextTransactions),
+            dashboardSummary: calculateDashboardSummary(nextTransactions, state.accountBuckets),
           }
         })
       },
@@ -753,6 +863,7 @@ export const useFinanceStore = create<FinanceState>()(
           accountBuckets: AccountBucketsState
           bucketOrder: AssetBucketKey[]
           budgetBudgetedByLineId: Record<string, number>
+          recurringTransactions: RecurringTransaction[]
         }>
         const normalizedTransactions = (p.transactions ?? empty.transactions).map((t) => ({
           ...t,
@@ -787,6 +898,14 @@ export const useFinanceStore = create<FinanceState>()(
             bankLogo: resolved,
           }
         })
+        const normalizedRecurring = (Array.isArray(p.recurringTransactions) ? p.recurringTransactions : []).map(
+          (r) => ({
+            ...r,
+            startDate: toDateOrFallback(r.startDate),
+            createdAt: toDateOrFallback(r.createdAt),
+          }),
+        )
+        const normalizedBuckets = normalizeAccountBuckets(p.accountBuckets ?? empty.accountBuckets)
         const normalizedInvites = (p.householdInvites ?? empty.householdInvites).map((i) => ({
           ...i,
           createdAt: toDateOrFallback(i.createdAt),
@@ -810,7 +929,8 @@ export const useFinanceStore = create<FinanceState>()(
           householdInvites: normalizedInvites,
           householdEnabled: p.householdEnabled ?? empty.householdEnabled,
           behaviorHistory: p.behaviorHistory ?? empty.behaviorHistory,
-          accountBuckets: normalizeAccountBuckets(p.accountBuckets ?? empty.accountBuckets),
+          accountBuckets: normalizedBuckets,
+          recurringTransactions: normalizedRecurring,
           bucketOrder: normalizeBucketOrder(p.bucketOrder),
           budgetBudgetedByLineId: p.budgetBudgetedByLineId ?? empty.budgetBudgetedByLineId,
           creditCardLimit:
@@ -827,10 +947,10 @@ export const useFinanceStore = create<FinanceState>()(
           creditCards: Array.isArray((p as { creditCards?: unknown[] }).creditCards)
             ? (p as { creditCards: unknown[] }).creditCards.map(sanitizeStoredCreditCard)
             : [],
-          dashboardSummary: calculateDashboardSummary(normalizedTransactions),
+          dashboardSummary: calculateDashboardSummary(normalizedTransactions, normalizedBuckets),
         }
       },
-      version: 14,
+      version: 15,
       migrate: (persistedState, version) => {
         let state = (persistedState ?? {}) as Record<string, unknown>
         if (version < 5) {
@@ -906,6 +1026,17 @@ export const useFinanceStore = create<FinanceState>()(
               : [],
           }
         }
+        if (version < 15) {
+          // Orçamento passou a usar só categorias reais: descarta valores das linhas de demonstração removidas.
+          const overrides = (state.budgetBudgetedByLineId ?? {}) as Record<string, number>
+          state = {
+            ...state,
+            recurringTransactions: Array.isArray(state.recurringTransactions) ? state.recurringTransactions : [],
+            budgetBudgetedByLineId: Object.fromEntries(
+              Object.entries(overrides).filter(([id]) => BUDGET_LINE_IDS.has(id)),
+            ),
+          }
+        }
         return state as unknown as FinanceState
       },
       partialize: (state) => ({
@@ -930,6 +1061,7 @@ export const useFinanceStore = create<FinanceState>()(
         creditCards: state.creditCards,
         expectedMonthlyIncome: state.expectedMonthlyIncome,
         invoicePaidMonths: state.invoicePaidMonths,
+        recurringTransactions: state.recurringTransactions,
       }),
     }
   )

@@ -1,6 +1,8 @@
 /**
- * Orçamento mensal por categorias (renda, fixo, variável, não mensal, metas).
- * Valores padrão de demonstração; `budgeted` pode ser persistido via store (overrides).
+ * Orçamento mensal por blocos (renda, fixo, variável, não mensal, metas).
+ * Cada linha começa sem valor orçado: o usuário define quanto pretende gastar ou receber,
+ * e o valor realizado vem sempre das transações do mês na categoria correspondente.
+ * Os valores orçados ficam na store (`budgetBudgetedByLineId`).
  */
 
 import type { Transaction, TransactionCategory } from '@/types'
@@ -9,10 +11,10 @@ export type BudgetGroupId = 'renda' | 'fixo' | 'variavel' | 'nao_mensal' | 'meta
 
 /** Como obter o “valor real” da linha no mês de referência. */
 export type BudgetLineMetric =
-  | { type: 'static'; amount: number }
   | { type: 'expense_sum'; category: TransactionCategory }
   | { type: 'income_sum'; category: TransactionCategory }
-  | { type: 'all_income' }
+  /** Receitas de todas as categorias, exceto as listadas. */
+  | { type: 'income_except'; categories: TransactionCategory[] }
 
 export interface BudgetLineDefinition {
   id: string
@@ -28,98 +30,70 @@ export interface BudgetGroupDefinition {
   lines: BudgetLineDefinition[]
 }
 
+function expenseLine(id: string, name: string, category: TransactionCategory): BudgetLineDefinition {
+  return { id, name, defaultBudgeted: 0, metric: { type: 'expense_sum', category } }
+}
+
 export const BUDGET_TEMPLATE: BudgetGroupDefinition[] = [
   {
     id: 'renda',
     title: 'Renda',
     subtitle: 'Entradas previstas x realizadas no mês (somadas às transações).',
+    // As linhas somadas cobrem cada receita uma única vez (antes havia uma linha "consolidado"
+    // que repetia o salário e dobrava o total do bloco).
     lines: [
-      {
-        id: 'r-total',
-        name: 'Entradas do mês (consolidado)',
-        defaultBudgeted: 9500,
-        metric: { type: 'all_income' },
-      },
       {
         id: 'r-salario',
         name: 'Salário / CLT',
-        defaultBudgeted: 8800,
+        defaultBudgeted: 0,
         metric: { type: 'income_sum', category: 'salario' },
       },
       {
         id: 'r-extra',
-        name: 'Renda extra (freelance, bônus, outros)',
-        defaultBudgeted: 700,
-        metric: { type: 'income_sum', category: 'outros' },
+        name: 'Outras entradas (freelance, bônus, rendimentos)',
+        defaultBudgeted: 0,
+        metric: { type: 'income_except', categories: ['salario'] },
       },
     ],
   },
   {
     id: 'fixo',
     title: 'Fixo',
-    subtitle: 'Contas recorrentes previsíveis (moradia, utilidades, assinaturas).',
+    subtitle: 'Gastos recorrentes previsíveis, pelas categorias das suas transações.',
     lines: [
-      { id: 'f1', name: 'Aluguel / financiamento', defaultBudgeted: 2300, metric: { type: 'static', amount: 2300 } },
-      { id: 'f2', name: 'Condomínio', defaultBudgeted: 420, metric: { type: 'static', amount: 420 } },
-      { id: 'f3', name: 'Água', defaultBudgeted: 95, metric: { type: 'static', amount: 88 } },
-      { id: 'f4', name: 'Energia elétrica', defaultBudgeted: 210, metric: { type: 'static', amount: 195 } },
-      { id: 'f5', name: 'Internet', defaultBudgeted: 99.9, metric: { type: 'static', amount: 99.9 } },
-      { id: 'f6', name: 'Celular', defaultBudgeted: 79.9, metric: { type: 'static', amount: 79.9 } },
-      { id: 'f7', name: 'Academia', defaultBudgeted: 120, metric: { type: 'static', amount: 120 } },
+      expenseLine('c-moradia', 'Moradia (aluguel, condomínio, contas da casa)', 'moradia'),
+      expenseLine('c-assinaturas', 'Assinaturas', 'assinaturas'),
+      expenseLine('c-saude', 'Saúde', 'saude'),
+      expenseLine('c-educacao', 'Educação', 'educacao'),
     ],
   },
   {
     id: 'variavel',
     title: 'Variável',
-    subtitle: 'Gastos que mudam com hábitos — aqui ligados às categorias do mês.',
+    subtitle: 'Gastos que mudam com hábitos — ligados às categorias do mês.',
     lines: [
-      {
-        id: 'v1',
-        name: 'Supermercado',
-        defaultBudgeted: 900,
-        metric: { type: 'expense_sum', category: 'alimentacao' },
-      },
-      {
-        id: 'v2',
-        name: 'Transporte',
-        defaultBudgeted: 500,
-        metric: { type: 'expense_sum', category: 'transporte' },
-      },
-      {
-        id: 'v3',
-        name: 'Lazer',
-        defaultBudgeted: 400,
-        metric: { type: 'expense_sum', category: 'lazer' },
-      },
-      {
-        id: 'v4',
-        name: 'Compras diversas',
-        defaultBudgeted: 350,
-        metric: { type: 'expense_sum', category: 'compras' },
-      },
+      expenseLine('v1', 'Alimentação e supermercado', 'alimentacao'),
+      expenseLine('v2', 'Transporte', 'transporte'),
+      expenseLine('v3', 'Lazer', 'lazer'),
+      expenseLine('v4', 'Compras diversas', 'compras'),
     ],
   },
   {
     id: 'nao_mensal',
     title: 'Não mensal',
-    subtitle: 'Despesas esporádicas ou anuais (IPVA, manutenção, presentes).',
-    lines: [
-      { id: 'n1', name: 'IPVA / licenciamento', defaultBudgeted: 180, metric: { type: 'static', amount: 0 } },
-      { id: 'n2', name: 'Manutenção veículo', defaultBudgeted: 300, metric: { type: 'static', amount: 150 } },
-      { id: 'n3', name: 'Presentes / datas', defaultBudgeted: 200, metric: { type: 'static', amount: 120 } },
-    ],
+    subtitle: 'Despesas esporádicas (IPVA, manutenção, presentes) — registre na categoria Outros.',
+    lines: [expenseLine('c-outros', 'Outros gastos', 'outros')],
   },
   {
     id: 'metas',
     title: 'Metas / contribuições',
-    subtitle: 'Aportes para reserva, investimentos e objetivos.',
-    lines: [
-      { id: 'm1', name: 'Reserva de emergência', defaultBudgeted: 800, metric: { type: 'static', amount: 800 } },
-      { id: 'm2', name: 'Investimentos mensais', defaultBudgeted: 500, metric: { type: 'static', amount: 420 } },
-      { id: 'm3', name: 'Meta viagem', defaultBudgeted: 400, metric: { type: 'static', amount: 200 } },
-    ],
+    subtitle: 'Aportes para reserva e investimentos — registre como despesa na categoria Investimentos.',
+    lines: [expenseLine('c-investimentos', 'Aportes e investimentos', 'investimentos')],
   },
 ]
+
+/** Ids das linhas atuais (usado para descartar valores de linhas antigas na migração). */
+export const BUDGET_LINE_IDS = new Set(BUDGET_TEMPLATE.flatMap((g) => g.lines.map((l) => l.id)))
 
 /** @deprecated usar BUDGET_TEMPLATE */
 export type BudgetLineItem = {
@@ -153,10 +127,10 @@ function inMonth(d: Date, ref: Date) {
 export function metricActual(metric: BudgetLineMetric, transactions: Transaction[], ref: Date): number {
   const tx = transactions.filter((t) => inMonth(new Date(t.date), ref))
   switch (metric.type) {
-    case 'static':
-      return metric.amount
-    case 'all_income':
-      return tx.filter((t) => t.type === 'income').reduce((s, t) => s + t.amount, 0)
+    case 'income_except':
+      return tx
+        .filter((t) => t.type === 'income' && !metric.categories.includes(t.category))
+        .reduce((s, t) => s + t.amount, 0)
     case 'income_sum':
       return tx.filter((t) => t.type === 'income' && t.category === metric.category).reduce((s, t) => s + t.amount, 0)
     case 'expense_sum':

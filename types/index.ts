@@ -28,6 +28,11 @@ export type AssetBucketKey =
 export interface AssetAccountItem {
   id: string
   name: string
+  /**
+   * Valor informado pelo usuário. Em contas de "Dinheiro e conta corrente" é o
+   * saldo inicial: o saldo atual soma a ele as transações vinculadas à conta
+   * (ver `lib/store/net-worth.ts`). Nas demais categorias é o valor atual do bem ou da dívida.
+   */
   amount: number
   /** Passivos (financiamentos, dívidas) reduzem o patrimônio líquido na visão consolidada. */
   kind?: 'asset' | 'liability'
@@ -105,6 +110,32 @@ export interface Transaction {
   participantId?: string
   /** Parcelas no cartão: parcela atual e total (ausente = compra à vista). */
   cardInstallment?: { current: number; total: number }
+  /**
+   * Conta de "Dinheiro e conta corrente" (id em `accountBuckets.cash`) onde a
+   * movimentação aconteceu. Ausente = sem conta vinculada.
+   */
+  accountId?: string
+  /** Id do lançamento recorrente que gerou esta transação. */
+  recurringId?: string
+}
+
+/** Modelo de lançamento que se repete todo mês (salário, aluguel, assinaturas). */
+export interface RecurringTransaction {
+  id: string
+  description: string
+  amount: number
+  type: TransactionType
+  category: TransactionCategory
+  /** Dia do mês (1–31). Em meses mais curtos usa o último dia. */
+  dayOfMonth: number
+  /** Primeira data em que o lançamento vale. */
+  startDate: Date
+  accountId?: string
+  /** Pausado: não gera novos lançamentos. */
+  active: boolean
+  /** Último mês (`YYYY-MM`) já processado; evita duplicar e respeita exclusões. */
+  lastGeneratedMonth?: string
+  createdAt: Date
 }
 
 // Goal Types
