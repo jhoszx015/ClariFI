@@ -1,45 +1,80 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useState } from 'react'
-import { LazyMotion, domAnimation, m, useReducedMotion } from 'framer-motion'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { LazyMotion, domAnimation, m, useReducedMotion, useScroll, useSpring } from 'framer-motion'
+import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import { LandingHeader } from '@/components/landing-header'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { IntroSplash } from '@/components/landing/intro-splash'
+import { RecorderTrace } from '@/components/landing/recorder-trace'
+import { Wordmark } from '@/components/clarifi/wordmark'
 import {
   handleLandingHashLink,
   scrollToLandingSection,
 } from '@/components/landing/use-landing-scroll-spy'
-import {
-  RevealOnScroll,
-  RevealOnScrollLi,
-  RevealStagger,
-  RevealStaggerItem,
-} from '@/components/landing/reveal-on-scroll'
-import {
-  Brain,
-  Shield,
-  TrendingUp,
-  Bell,
-  Target,
-  Smartphone,
-  ChevronRight,
-  Check,
-  Sparkles,
-  BarChart3,
-  Wallet,
-  ArrowRight,
-} from 'lucide-react'
 
 const INTRO_SESSION_KEY = 'clarifi.landingIntroDone'
-const easeOut = [0.22, 1, 0.36, 1] as const
 
-const pressableHover = {
-  scale: 1.03,
-  transition: { type: 'spring' as const, stiffness: 420, damping: 22 },
-}
-const pressableTap = { scale: 0.97 }
+/** Rótulo de medida: mono, caixa alta, espaçado (linguagem de instrumento). */
+const label = 'font-mono text-[11px] uppercase tracking-[0.14em]'
+
+const STAGES = ['Registro', 'Padrão', 'Sinal', 'Decisão'] as const
+
+const FEATURES = [
+  {
+    tag: 'Diagnóstico',
+    title: 'Seu perfil financeiro, em poucos minutos',
+    body: 'Um questionário de psicologia comportamental define o ponto de partida: como você decide, onde tende a escorregar.',
+  },
+  {
+    tag: 'Sinais',
+    title: 'Possíveis impulsos, com o motivo',
+    body: 'Cada despesa é comparada com a sua média por categoria, a sua despesa típica e o horário. O sinal sempre mostra por quê.',
+  },
+  {
+    tag: 'Orçamento',
+    title: 'Um plano mensal por grupo de gasto',
+    body: 'Renda, gastos fixos, flexíveis e metas no mesmo quadro, com o que sobra calculado a partir do que você registrou.',
+  },
+  {
+    tag: 'Metas',
+    title: 'Metas com projeção marcada como estimativa',
+    body: 'O progresso real aparece em linha cheia; a projeção, tracejada. Você sabe o que é fato e o que é previsão.',
+  },
+  {
+    tag: 'Coach',
+    title: 'Recomendações a partir dos seus dados',
+    body: 'Sugestões geradas pelas suas próprias transações e metas. A análise por IA só roda quando você autoriza.',
+  },
+  {
+    tag: 'Importação',
+    title: 'Extrato em CSV, sem digitar tudo',
+    body: 'Importe um arquivo CSV do banco, confira as colunas e traga as transações para o registro.',
+  },
+] as const
+
+const STEPS = [
+  {
+    n: '01',
+    title: 'Registro',
+    body: 'Você registra gastos e receitas, à mão ou por CSV. Tudo fica salvo no seu navegador.',
+  },
+  {
+    n: '02',
+    title: 'Padrão',
+    body: 'O ClariFI calcula a sua despesa típica e a média de cada categoria. É a linha de base do traço.',
+  },
+  {
+    n: '03',
+    title: 'Sinal',
+    body: 'Uma despesa que foge do padrão vira um possível impulso, marcado em vermelho e com os motivos listados.',
+  },
+  {
+    n: '04',
+    title: 'Decisão',
+    body: 'Você decide o que fazer: ajustar o orçamento, rever uma meta ou ignorar o sinal. Nada muda sem você.',
+  },
+] as const
 
 export function LandingPageView() {
   const reduceMotion = useReducedMotion()
@@ -61,7 +96,7 @@ export function LandingPageView() {
   useEffect(() => {
     const raw = window.location.hash.replace(/^#/, '')
     if (!raw) return
-    const allowed = ['recursos', 'como-funciona', 'depoimentos'] as const
+    const allowed = ['recursos', 'como-funciona', 'diagnostico'] as const
     if (!allowed.includes(raw as (typeof allowed)[number])) return
     const raf = requestAnimationFrame(() => {
       scrollToLandingSection(raw as (typeof allowed)[number])
@@ -84,402 +119,310 @@ export function LandingPageView() {
     <LazyMotion features={domAnimation} strict>
       {introBlocking ? <IntroSplash onComplete={handleIntroComplete} /> : null}
 
-      <m.div
-        className="min-h-screen bg-transparent"
-        initial={false}
-        animate={{
-          opacity: introBlocking ? 0 : 1,
-          y: introBlocking ? 14 : 0,
-        }}
-        transition={{ duration: 0.52, ease: easeOut }}
-        style={{ pointerEvents: introBlocking ? 'none' : 'auto' }}
+      <div
+        className="min-h-screen bg-transparent transition-opacity duration-500 ease-out"
+        style={{ opacity: introBlocking ? 0 : 1, pointerEvents: introBlocking ? 'none' : 'auto' }}
       >
         <LandingHeader />
 
-        <section className="relative">
-          <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28 lg:px-8 lg:py-32">
-            <RevealStagger className="mx-auto max-w-3xl text-center">
-              <RevealStaggerItem>
-                <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-4 py-1.5 text-sm text-primary">
-                  <Sparkles className="h-4 w-4" />
-                  Dados + psicologia + tecnologia
-                </div>
-              </RevealStaggerItem>
-              <RevealStaggerItem>
-                <h1 className="text-balance text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-                  Inteligência financeira comportamental
-                </h1>
-              </RevealStaggerItem>
-              <RevealStaggerItem>
-                <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
-                  <m.div whileHover={pressableHover} whileTap={pressableTap} className="w-full sm:w-auto">
-                    <Link href="/cadastro" className="block w-full sm:inline-block">
-                      <Button size="lg" className="w-full gap-2 transition-colors duration-200 sm:w-auto">
-                        Começar agora
-                        <ArrowRight className="h-4 w-4" />
-                      </Button>
-                    </Link>
-                  </m.div>
-                  <m.div whileHover={pressableHover} whileTap={pressableTap} className="w-full sm:w-auto">
-                    <a
-                      href="#como-funciona"
-                      className="block w-full sm:inline-block"
-                      onClick={(e) => handleLandingHashLink(e, 'como-funciona')}
-                    >
-                      <Button
-                        variant="outline"
-                        size="lg"
-                        className="w-full transition-colors duration-200 sm:w-auto"
-                        type="button"
-                      >
-                        Ver demonstração
-                      </Button>
-                    </a>
-                  </m.div>
-                </div>
-              </RevealStaggerItem>
-            </RevealStagger>
-          </div>
-        </section>
+        <main>
+          <Hero play={!introBlocking} />
+          <Problem />
+          <Features />
+          <HowItWorks />
+          <Verdict />
+        </main>
 
-        <section className="border-y border-border/30 bg-muted/20">
-          <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-2 gap-8 md:grid-cols-4">
-              {[
-                { value: 'Simples', label: 'Organize suas finanças sem planilha nem complicação' },
-                { value: '2 min', label: 'Conta pronta e painel no ar em poucos passos' },
-                { value: 'Rápido', label: 'Registre, acompanhe e decida sem perder tempo' },
-                { value: 'Inteligente', label: 'IA e coach que traduzem números em ação' },
-              ].map((stat, i) => (
-                <RevealOnScroll key={stat.label} delay={i * 0.06} className="text-center">
-                  <div className="text-3xl font-bold text-primary sm:text-4xl">{stat.value}</div>
-                  <div className="mt-1 text-sm text-muted-foreground">{stat.label}</div>
-                </RevealOnScroll>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
-          <div className="grid items-center gap-12 lg:grid-cols-2">
-            <RevealOnScroll>
-              <h2 className="text-balance text-3xl font-bold text-foreground sm:text-4xl">
-                Você sabe para onde vai seu dinheiro?
-              </h2>
-              <p className="mt-4 text-pretty text-lg leading-relaxed text-muted-foreground">
-                A maioria das pessoas não entende seu próprio comportamento financeiro. Planilhas e apps de controle
-                mostram números, mas não revelam os padrões que sabotam suas finanças.
-              </p>
-              <ul className="mt-8 space-y-4">
-                {[
-                  'Compras por impulso que você só percebe depois',
-                  'Metas financeiras que nunca saem do papel',
-                  'Sensação de que o dinheiro some sem explicação',
-                  'Dificuldade em mudar hábitos mesmo conhecendo os erros',
-                ].map((item, i) => (
-                  <RevealOnScrollLi key={item} delay={0.08 + i * 0.06} className="flex items-start gap-3">
-                    <div className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-destructive/10">
-                      <Check className="h-3 w-3 text-destructive" />
-                    </div>
-                    <span className="text-muted-foreground">{item}</span>
-                  </RevealOnScrollLi>
-                ))}
-              </ul>
-            </RevealOnScroll>
-            <RevealOnScroll delay={0.1} className="relative">
-              <m.div
-                whileHover={{ y: -3 }}
-                transition={{ type: 'spring', stiffness: 300, damping: 22 }}
-                className="aspect-square rounded-2xl bg-gradient-to-br from-secondary/20 to-primary/20 p-8"
-              >
-                <div className="flex h-full flex-col items-center justify-center gap-4 rounded-xl border border-border/50 bg-card p-6 shadow-lg transition-shadow duration-300 hover:shadow-xl">
-                  <BarChart3 className="h-16 w-16 text-primary" />
-                  <p className="text-center text-sm text-muted-foreground">
-                    ClariFI identifica seus padrões de comportamento e ajuda você a tomar decisões mais conscientes.
-                  </p>
-                </div>
-              </m.div>
-            </RevealOnScroll>
-          </div>
-        </section>
-
-        <section id="recursos" className="scroll-mt-24 bg-muted/20 py-20">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <RevealOnScroll className="mx-auto max-w-2xl text-center">
-              <h2 className="text-3xl font-bold text-foreground sm:text-4xl">
-                Tudo que você precisa para ter clareza financeira
-              </h2>
-              <p className="mt-4 text-lg text-muted-foreground">
-                Ferramentas inteligentes que trabalham juntas para transformar sua vida financeira.
-              </p>
-            </RevealOnScroll>
-
-            <div className="mt-16 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {[
-                {
-                  icon: Brain,
-                  title: 'Diagnóstico comportamental',
-                  description:
-                    'Descubra seu perfil financeiro através de um questionário baseado em psicologia comportamental.',
-                },
-                {
-                  icon: Bell,
-                  title: 'Alertas inteligentes',
-                  description:
-                    'Padrões como gasto após as 22h (consumo emocional), picos por categoria e compras fora do orçamento.',
-                },
-                {
-                  icon: Target,
-                  title: 'Metas Inteligentes',
-                  description:
-                    'Crie metas financeiras com projeções realistas e acompanhe seu progresso em tempo real.',
-                },
-                {
-                  icon: Shield,
-                  title: 'Modo Foco Financeiro',
-                  description: 'Bloqueie tentações de compra em horários específicos para manter sua disciplina.',
-                },
-                {
-                  icon: TrendingUp,
-                  title: 'Coach Financeiro',
-                  description: 'Receba recomendações personalizadas baseadas no seu perfil e comportamento.',
-                },
-                {
-                  icon: Smartphone,
-                  title: 'Conexão bancária',
-                  description: 'Conecte suas contas e cartões para importar transações automaticamente.',
-                },
-              ].map((feature, i) => (
-                <RevealOnScroll key={feature.title} delay={(i % 3) * 0.07}>
-                  <m.div
-                    whileHover={{ y: -4, transition: { type: 'spring', stiffness: 360, damping: 24 } }}
-                    className="h-full"
-                  >
-                    <Card className="h-full border-border/50 bg-card transition-shadow duration-300 hover:shadow-lg">
-                      <CardContent className="p-6">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/10">
-                          <feature.icon className="h-6 w-6 text-primary" />
-                        </div>
-                        <h3 className="mt-4 text-lg font-semibold text-foreground">{feature.title}</h3>
-                        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{feature.description}</p>
-                      </CardContent>
-                    </Card>
-                  </m.div>
-                </RevealOnScroll>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section id="como-funciona" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-20 sm:px-6 lg:px-8">
-          <RevealOnScroll className="mx-auto max-w-2xl text-center">
-            <h2 className="text-3xl font-bold text-foreground sm:text-4xl">Como o ClariFI funciona</h2>
-            <p className="mt-4 text-lg text-muted-foreground">
-              Em 3 passos simples, você começa sua jornada de transformação financeira.
-            </p>
-          </RevealOnScroll>
-
-          <div className="mt-16 grid gap-8 md:grid-cols-3">
-            {[
-              {
-                step: '01',
-                title: 'Crie sua conta',
-                description:
-                  'Cadastre-se gratuitamente e conecte suas contas bancárias ou adicione transações manualmente.',
-              },
-              {
-                step: '02',
-                title: 'Faça o diagnóstico',
-                description:
-                  'Responda ao questionário comportamental e descubra seu perfil financeiro em menos de 5 minutos.',
-              },
-              {
-                step: '03',
-                title: 'Receba insights',
-                description:
-                  'A IA analisa seus dados e fornece alertas, recomendações e um plano personalizado de evolução.',
-              },
-            ].map((item, i) => (
-              <RevealOnScroll key={item.step} delay={i * 0.12}>
-                <div className="relative">
-                  <div className="flex flex-col items-center text-center">
-                    <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-xl font-bold text-primary-foreground transition-transform duration-200 hover:scale-105">
-                      {item.step}
-                    </div>
-                    <h3 className="mt-4 text-lg font-semibold text-foreground">{item.title}</h3>
-                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.description}</p>
-                  </div>
-                  {i < 2 && (
-                    <div
-                      className="pointer-events-none absolute left-[calc(50%+1.75rem)] top-7 z-0 hidden h-0.5 w-[calc(100%-3.5rem)] bg-border md:block"
-                      aria-hidden
-                    />
-                  )}
-                </div>
-              </RevealOnScroll>
-            ))}
-          </div>
-        </section>
-
-        <section id="depoimentos" className="scroll-mt-24 bg-muted/20 py-20">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <RevealOnScroll className="mx-auto max-w-2xl text-center">
-              <h2 className="text-3xl font-bold text-foreground sm:text-4xl">O que nossos usuários dizem</h2>
-              <p className="mt-4 text-lg text-muted-foreground">
-                Milhares de brasileiros já transformaram suas finanças com o ClariFI.
-              </p>
-            </RevealOnScroll>
-
-            <div className="mt-16 grid gap-6 md:grid-cols-3">
-              {[
-                {
-                  quote:
-                    'O diagnóstico comportamental foi um divisor de águas. Finalmente entendi por que eu gastava tanto em compras online à noite.',
-                  name: 'Carolina M.',
-                  role: 'Designer, São Paulo',
-                },
-                {
-                  quote:
-                    'Em 6 meses consegui juntar minha reserva de emergência. Os alertas de impulso me salvaram de vários gastos desnecessários.',
-                  name: 'Rafael S.',
-                  role: 'Engenheiro, Curitiba',
-                },
-                {
-                  quote:
-                    'O Coach financeiro é como ter um consultor pessoal 24h. As recomendações são certeiras e práticas.',
-                  name: 'Amanda L.',
-                  role: 'Empreendedora, Rio de Janeiro',
-                },
-              ].map((testimonial, i) => (
-                <RevealOnScroll key={testimonial.name} delay={i * 0.1}>
-                  <m.div
-                    whileHover={{ y: -3 }}
-                    transition={{ type: 'spring', stiffness: 320, damping: 22 }}
-                    className="h-full"
-                  >
-                    <Card className="h-full border-border/50 bg-card transition-shadow duration-300 hover:shadow-md">
-                      <CardContent className="p-6">
-                        <div className="flex gap-1 text-primary">
-                          {[...Array(5)].map((_, j) => (
-                            <svg key={j} className="h-4 w-4 fill-current" viewBox="0 0 20 20" aria-hidden>
-                              <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                            </svg>
-                          ))}
-                        </div>
-                        <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-                          &quot;{testimonial.quote}&quot;
-                        </p>
-                        <div className="mt-4 border-t border-border pt-4">
-                          <p className="font-medium text-foreground">{testimonial.name}</p>
-                          <p className="text-sm text-muted-foreground">{testimonial.role}</p>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </m.div>
-                </RevealOnScroll>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
-          <RevealOnScroll>
-            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary to-secondary px-6 py-16 text-center sm:px-12 sm:py-20">
-              <div className="relative z-10">
-                <h2 className="text-balance text-3xl font-bold text-primary-foreground sm:text-4xl">
-                  Pronto para ter clareza financeira?
-                </h2>
-                <p className="mx-auto mt-4 max-w-xl text-lg text-primary-foreground/80">
-                  Junte-se a milhares de brasileiros que estão transformando sua relação com o dinheiro.
-                </p>
-                <div className="mt-8">
-                  <m.div whileHover={pressableHover} whileTap={pressableTap} className="inline-block">
-                    <Link href="/cadastro">
-                      <Button size="lg" variant="secondary" className="gap-2 transition-colors duration-200">
-                        Começar agora
-                        <ChevronRight className="h-4 w-4" />
-                      </Button>
-                    </Link>
-                  </m.div>
-                </div>
-              </div>
-              <div className="absolute inset-0 -z-0 bg-[radial-gradient(circle_at_bottom_right,_var(--tw-gradient-stops))] from-white/10 to-transparent" />
-            </div>
-          </RevealOnScroll>
-        </section>
-
-        <footer className="border-t border-border/30 bg-muted/20">
-          <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-            <RevealOnScroll>
-              <div className="grid gap-8 md:grid-cols-4">
-                <div className="md:col-span-2">
-                  <div className="flex items-center gap-2">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary">
-                      <Wallet className="h-5 w-5 text-primary-foreground" />
-                    </div>
-                    <span className="text-xl font-bold text-foreground">ClariFI</span>
-                  </div>
-                  <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted-foreground">
-                    Sistema de inteligência financeira comportamental: diagnóstico, alertas e travas
-                    para mudar hábitos — não apenas registrar gastos.
-                  </p>
-                </div>
-                <div>
-                  <h3 className="font-semibold text-foreground">Produto</h3>
-                  <ul className="mt-4 space-y-2">
-                    <li>
-                      <a
-                        href="#recursos"
-                        className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-                        onClick={(e) => handleLandingHashLink(e, 'recursos')}
-                      >
-                        Recursos
-                      </a>
-                    </li>
-                    <li>
-                      <a
-                        href="#como-funciona"
-                        className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-                        onClick={(e) => handleLandingHashLink(e, 'como-funciona')}
-                      >
-                        Como Funciona
-                      </a>
-                    </li>
-                    <li>
-                      <Link href="/login" className="text-sm text-muted-foreground transition-colors hover:text-foreground">
-                        Entrar
-                      </Link>
-                    </li>
-                  </ul>
-                </div>
-                <div>
-                  <h3 className="font-semibold text-foreground">Legal</h3>
-                  <ul className="mt-4 space-y-2">
-                    <li>
-                      <Link href="/termos" className="text-sm text-muted-foreground transition-colors hover:text-foreground">
-                        Termos de Uso
-                      </Link>
-                    </li>
-                    <li>
-                      <Link href="/privacidade" className="text-sm text-muted-foreground transition-colors hover:text-foreground">
-                        Política de Privacidade
-                      </Link>
-                    </li>
-                    <li>
-                      <Link href="/contato" className="text-sm text-muted-foreground transition-colors hover:text-foreground">
-                        Contato
-                      </Link>
-                    </li>
-                  </ul>
-                </div>
-              </div>
-            </RevealOnScroll>
-            <div className="mt-12 border-t border-border pt-8 text-center text-sm text-muted-foreground">
-              <p>&copy; {new Date().getFullYear()} ClariFI. Todos os direitos reservados.</p>
-            </div>
-          </div>
-        </footer>
-      </m.div>
+        <Footer />
+      </div>
     </LazyMotion>
+  )
+}
+
+function Hero({ play }: { play: boolean }) {
+  return (
+    <section className="relative flex min-h-[calc(100svh-4rem)] flex-col overflow-x-clip">
+      <div className="mx-auto flex w-full max-w-[90rem] flex-1 flex-col px-5 sm:px-8 lg:px-12">
+        <div className="pt-12 sm:pt-16 lg:pt-20">
+          <h1 className="font-display text-[clamp(2.4rem,10.4vw,9.5rem)] font-normal leading-[0.88] tracking-[-0.03em] text-foreground">
+            Finanças <span className="italic">com</span>
+            <br />
+            comportamento
+          </h1>
+
+          <div className="mt-8 flex max-w-3xl flex-col gap-6 sm:mt-10 sm:flex-row sm:items-end sm:justify-between sm:gap-10">
+            <p className="max-w-[34ch] font-mono text-[13px] uppercase leading-relaxed tracking-[0.08em] text-muted-foreground">
+              Registro de gastos, metas e um detector que explica cada possível impulso.
+            </p>
+            <div className="flex shrink-0 flex-wrap items-center gap-3">
+              <Link
+                href="/cadastro"
+                className="group inline-flex h-11 items-center gap-2 rounded-[3px] bg-foreground px-5 font-mono text-[12px] uppercase tracking-[0.12em] text-background transition-colors hover:bg-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                Começar agora
+                <ArrowUpRight
+                  className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                  aria-hidden
+                />
+              </Link>
+              <a
+                href="#como-funciona"
+                onClick={(e) => handleLandingHashLink(e, 'como-funciona')}
+                className="inline-flex h-11 items-center px-1 font-mono text-[12px] uppercase tracking-[0.12em] text-foreground underline decoration-foreground/25 underline-offset-[6px] transition-colors hover:decoration-ink"
+              >
+                Como funciona
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div className="relative mt-10 min-h-[200px] flex-1 sm:mt-12">
+          <div className="absolute inset-x-0 bottom-6 top-0">
+            <RecorderTrace play={play} />
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3 border-t border-foreground/15 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <ol className={`${label} flex flex-wrap items-center gap-x-3 gap-y-1 text-foreground`} aria-label="Etapas do registro">
+            {STAGES.map((stage, i) => (
+              <li key={stage} className="flex items-center gap-3">
+                <span>
+                  <span className="text-muted-foreground">0{i + 1}</span> {stage}
+                </span>
+                {i < STAGES.length - 1 ? (
+                  <span className="h-px w-6 bg-foreground/30" aria-hidden />
+                ) : null}
+              </li>
+            ))}
+          </ol>
+          <p className={`${label} flex items-center gap-4 text-muted-foreground`}>
+            <span className="inline-flex items-center gap-2">
+              <span className="h-[2px] w-5 bg-ink" aria-hidden /> Registrado
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <span className="w-5 border-t border-dashed border-ink" aria-hidden /> Estimativa
+            </span>
+          </p>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function Problem() {
+  const items = [
+    'Compras por impulso que você só percebe depois.',
+    'Metas que nunca saem do papel.',
+    'A sensação de que o dinheiro some sem explicação.',
+    'Hábitos que não mudam, mesmo conhecendo os erros.',
+  ]
+  return (
+    <section className="border-t border-foreground/15">
+      <div className="mx-auto grid max-w-[90rem] gap-10 px-5 py-20 sm:px-8 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-16 md:py-28 lg:px-12">
+        <div>
+          <h2 className="font-display text-[clamp(2.4rem,5vw,4.25rem)] font-normal leading-[0.98] tracking-[-0.02em] text-balance">
+            Você sabe para onde vai o seu dinheiro?
+          </h2>
+          <p className="mt-6 max-w-[52ch] text-[17px] leading-relaxed text-muted-foreground">
+            Planilhas e apps de controle mostram números. O ClariFI mostra o comportamento por trás deles:
+            quando você gasta, quanto foge do seu padrão e por quê.
+          </p>
+        </div>
+        <ul className="self-end border-t border-foreground/15">
+          {items.map((item) => (
+            <li
+              key={item}
+              className="flex items-baseline gap-4 border-b border-foreground/15 py-4 text-[17px] leading-snug"
+            >
+              <span className="h-1.5 w-1.5 shrink-0 translate-y-[-2px] rounded-full bg-signal" aria-hidden />
+              {item}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+function Features() {
+  return (
+    <section id="recursos" className="scroll-mt-16 border-t border-foreground/15 bg-background/40">
+      <div className="mx-auto max-w-[90rem] px-5 py-20 sm:px-8 md:py-28 lg:px-12">
+        <div className="grid gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-16">
+          <h2 className="font-display text-[clamp(2.4rem,5vw,4.25rem)] font-normal leading-[0.98] tracking-[-0.02em] text-balance">
+            O que o ClariFI registra
+          </h2>
+          <p className="max-w-[52ch] self-end text-[17px] leading-relaxed text-muted-foreground">
+            Ferramentas que já funcionam no app, ligadas pelo mesmo registro. Nenhuma depende de conta
+            bancária conectada.
+          </p>
+        </div>
+
+        <dl className="mt-14 border-t border-foreground/20">
+          {FEATURES.map((f) => (
+            <div
+              key={f.tag}
+              className="group grid gap-2 border-b border-foreground/15 py-6 transition-colors duration-300 hover:bg-foreground/[0.025] md:grid-cols-[10rem_minmax(0,5fr)_minmax(0,6fr)] md:gap-10 md:py-7"
+            >
+              <dt className={`${label} pt-1.5 text-muted-foreground transition-colors group-hover:text-ink`}>
+                {f.tag}
+              </dt>
+              <dd className="font-display text-[1.65rem] leading-[1.1] tracking-[-0.01em]">{f.title}</dd>
+              <dd className="max-w-[56ch] text-[15px] leading-relaxed text-muted-foreground">{f.body}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+  )
+}
+
+function HowItWorks() {
+  const ref = useRef<HTMLOListElement>(null)
+  const reduce = useReducedMotion()
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 75%', 'end 60%'] })
+  const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 30, mass: 0.4 })
+
+  return (
+    <section id="como-funciona" className="scroll-mt-16 border-t border-foreground/15">
+      <div className="mx-auto max-w-[90rem] px-5 py-20 sm:px-8 md:py-28 lg:px-12">
+        <div className="grid gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-16">
+          <h2 className="font-display text-[clamp(2.4rem,5vw,4.25rem)] font-normal leading-[0.98] tracking-[-0.02em] text-balance">
+            Como o registro funciona
+          </h2>
+          <p className="max-w-[52ch] self-end text-[17px] leading-relaxed text-muted-foreground">
+            Quatro etapas, sempre nesta ordem. A pena só marca um sinal depois que existe um padrão para comparar.
+          </p>
+        </div>
+
+        <ol ref={ref} className="relative mt-14 md:ml-[10rem]">
+          {/* Margem do registrador: a linha da pena desce conforme a leitura avança. */}
+          <span className="absolute bottom-0 left-[0.3rem] top-0 w-px bg-foreground/15 md:-left-[5.5rem]" aria-hidden />
+          <m.span
+            className="absolute bottom-0 left-[0.3rem] top-0 w-px origin-top bg-ink md:-left-[5.5rem]"
+            style={{ scaleY: reduce ? 1 : progress }}
+            aria-hidden
+          />
+          {STEPS.map((s) => (
+            <li
+              key={s.n}
+              className="relative grid gap-2 border-b border-foreground/15 py-8 pl-8 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-10 md:pl-0"
+            >
+              <span
+                className={
+                  s.title === 'Sinal'
+                    ? 'absolute left-0 top-[2.1rem] h-[0.6rem] w-[0.6rem] rounded-full bg-signal md:-left-[5.8rem] md:top-[2.75rem]'
+                    : 'absolute left-0 top-[2.1rem] h-[0.6rem] w-[0.6rem] rounded-full border border-ink bg-background md:-left-[5.8rem] md:top-[2.75rem]'
+                }
+                aria-hidden
+              />
+              <span className={`${label} text-muted-foreground md:absolute md:-left-[10rem] md:top-[2.55rem]`}>
+                {s.n}
+              </span>
+              <h3 className="font-display text-[2rem] leading-[1.05] tracking-[-0.015em]">{s.title}</h3>
+              <p className="max-w-[56ch] text-[16px] leading-relaxed text-muted-foreground md:pt-2">{s.body}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  )
+}
+
+function Verdict() {
+  return (
+    <section id="diagnostico" className="scroll-mt-16 border-t border-foreground/15 bg-foreground text-background">
+      <div className="mx-auto grid max-w-[90rem] gap-12 px-5 py-20 sm:px-8 md:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] md:items-end md:py-28 lg:px-12">
+        <div>
+          <h2 className="font-display text-[clamp(2.8rem,7vw,6rem)] font-normal leading-[0.92] tracking-[-0.025em] text-balance">
+            Qual é o seu <span className="italic">padrão</span>?
+          </h2>
+          <p className="mt-6 max-w-[50ch] text-[17px] leading-relaxed text-background/70">
+            Crie a conta e faça o diagnóstico comportamental. Ele leva poucos minutos e define a linha de base
+            de tudo o que o ClariFI registra depois.
+          </p>
+        </div>
+        <div className="flex flex-col gap-4">
+          <Link
+            href="/cadastro"
+            className="group inline-flex h-14 items-center justify-between gap-4 rounded-[3px] bg-background px-6 font-mono text-[12px] uppercase tracking-[0.14em] text-foreground transition-colors hover:bg-[color-mix(in_oklch,var(--background)_88%,var(--ink))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-background"
+          >
+            Fazer o diagnóstico
+            <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" aria-hidden />
+          </Link>
+          <Link
+            href="/login"
+            className={`${label} inline-flex h-10 items-center text-background/70 underline decoration-background/30 underline-offset-[6px] transition-colors hover:text-background`}
+          >
+            Já tenho conta · Entrar
+          </Link>
+          <p className={`${label} mt-4 border-t border-background/20 pt-4 leading-relaxed text-background/55`}>
+            Projeto acadêmico · seus dados ficam no seu navegador
+          </p>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function Footer() {
+  const link = 'text-sm text-muted-foreground transition-colors hover:text-foreground'
+  return (
+    <footer className="border-t border-foreground/15">
+      <div className="mx-auto grid max-w-[90rem] gap-10 px-5 py-12 sm:px-8 md:grid-cols-[minmax(0,5fr)_repeat(2,minmax(0,2fr))] lg:px-12">
+        <div>
+          <Wordmark />
+          <p className="mt-4 max-w-[40ch] text-sm leading-relaxed text-muted-foreground">
+            Gestão financeira comportamental: diagnóstico, sinais explicados e metas, para mudar hábitos e não
+            apenas registrar gastos.
+          </p>
+        </div>
+        <nav aria-label="Produto">
+          <h3 className={`${label} text-foreground`}>Produto</h3>
+          <ul className="mt-4 space-y-2">
+            <li>
+              <a href="#recursos" className={link} onClick={(e) => handleLandingHashLink(e, 'recursos')}>
+                Recursos
+              </a>
+            </li>
+            <li>
+              <a href="#como-funciona" className={link} onClick={(e) => handleLandingHashLink(e, 'como-funciona')}>
+                Como funciona
+              </a>
+            </li>
+            <li>
+              <Link href="/login" className={link}>
+                Entrar
+              </Link>
+            </li>
+          </ul>
+        </nav>
+        <nav aria-label="Legal">
+          <h3 className={`${label} text-foreground`}>Legal</h3>
+          <ul className="mt-4 space-y-2">
+            <li>
+              <Link href="/termos" className={link}>
+                Termos de Uso
+              </Link>
+            </li>
+            <li>
+              <Link href="/privacidade" className={link}>
+                Política de Privacidade
+              </Link>
+            </li>
+            <li>
+              <Link href="/contato" className={link}>
+                Contato
+              </Link>
+            </li>
+          </ul>
+        </nav>
+      </div>
+      <div className="mx-auto max-w-[90rem] px-5 sm:px-8 lg:px-12">
+        <p className={`${label} border-t border-foreground/15 py-6 text-muted-foreground`}>
+          © {new Date().getFullYear()} ClariFI · Projeto acadêmico
+        </p>
+      </div>
+    </footer>
   )
 }

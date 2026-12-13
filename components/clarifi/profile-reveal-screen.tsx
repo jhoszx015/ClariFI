@@ -45,7 +45,7 @@ export function ProfileRevealScreen({ profile, userName, onContinue }: ProfileRe
           <p className="text-sm font-medium tracking-widest text-muted-foreground uppercase">
             Diagnóstico concluído
           </p>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+          <h1 className="font-display tracking-[-0.015em] text-3xl font-normal sm:text-4xl">
             {firstName}, este é o seu perfil financeiro
           </h1>
           <p className="text-muted-foreground">

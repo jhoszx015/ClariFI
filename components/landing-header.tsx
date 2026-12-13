@@ -5,16 +5,17 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import {
   ArrowRight,
+  ArrowUpRight,
   ChevronDown,
   LayoutDashboard,
   LogOut,
   Menu,
   Settings,
   User,
-  Wallet,
 } from 'lucide-react'
 
 import { UserAvatar } from '@/components/profile/user-avatar'
+import { ClariMark, Wordmark } from '@/components/clarifi/wordmark'
 import { ThemeSwitcher } from '@/components/theme-switcher'
 import { Button } from '@/components/ui/button'
 import {
@@ -36,7 +37,7 @@ import {
   LANDING_NAV_PIN_EVENT,
 } from '@/components/landing/use-landing-scroll-spy'
 
-const NAV_ORDER: LandingNavSectionId[] = ['inicio', 'recursos', 'como-funciona', 'depoimentos']
+const NAV_ORDER: LandingNavSectionId[] = ['inicio', 'recursos', 'como-funciona', 'diagnostico']
 const NAV_STEP_MS = 88
 
 function getNavAnimationPath(from: LandingNavSectionId, to: LandingNavSectionId): LandingNavSectionId[] {
@@ -58,18 +59,18 @@ const NAV_ITEMS: {
   id: LandingNavSectionId
   label: string
   kind: 'top' | 'hash'
-  hash?: 'recursos' | 'como-funciona' | 'depoimentos'
+  hash?: 'recursos' | 'como-funciona' | 'diagnostico'
 }[] = [
   { id: 'inicio', label: 'Início', kind: 'top' },
   { id: 'recursos', label: 'Recursos', kind: 'hash', hash: 'recursos' },
   { id: 'como-funciona', label: 'Como funciona', kind: 'hash', hash: 'como-funciona' },
-  { id: 'depoimentos', label: 'Depoimentos', kind: 'hash', hash: 'depoimentos' },
+  { id: 'diagnostico', label: 'Diagnóstico', kind: 'hash', hash: 'diagnostico' },
 ]
 
 function navLinkClass(active: boolean) {
   return cn(
-    'relative z-10 text-sm transition-colors duration-200 ease-out',
-    active ? 'font-medium text-foreground' : 'text-muted-foreground hover:text-foreground',
+    'relative z-10 font-mono text-[11.5px] uppercase tracking-[0.12em] transition-colors duration-200 ease-out',
+    active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
   )
 }
 
@@ -253,7 +254,7 @@ export function LandingHeader() {
 
   const handleHashNav = (
     navId: LandingNavSectionId,
-    hash: 'recursos' | 'como-funciona' | 'depoimentos',
+    hash: 'recursos' | 'como-funciona' | 'diagnostico',
     closeMobile?: boolean,
   ) => {
     if (isHome) {
@@ -395,13 +396,10 @@ export function LandingHeader() {
   }
 
   return (
-    <nav className="sticky top-0 z-50 border-b border-border/15 bg-background/10 backdrop-blur-sm supports-[backdrop-filter]:bg-background/[0.07]">
+    <nav className="sticky top-0 z-50 border-b border-foreground/10 bg-background/75 backdrop-blur-md">
       <div className="relative mx-auto flex h-16 max-w-7xl items-center px-4 sm:px-6 lg:px-8">
         <Link href="/" className="relative z-10 flex min-w-0 shrink-0 items-center gap-2">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary shadow-sm">
-            <Wallet className="h-5 w-5 text-primary-foreground" />
-          </div>
-          <span className="truncate text-xl font-bold tracking-tight text-foreground">ClariFI</span>
+          <Wordmark />
         </Link>
 
         <div
@@ -413,7 +411,7 @@ export function LandingHeader() {
             {showIndicator ? (
               <span
                 aria-hidden
-                className="pointer-events-none absolute bottom-0 left-0 z-0 h-0.5 rounded-full bg-primary"
+                className="pointer-events-none absolute bottom-0 left-0 z-0 h-px bg-ink"
                 style={{
                   width: Math.max(indicator.w, 1),
                   transform: `translate3d(${indicator.x}px, 0, 0)`,
@@ -491,16 +489,21 @@ export function LandingHeader() {
             </div>
           ) : (
             <div className="hidden sm:flex sm:items-center sm:gap-3">
-              <Link href="/login">
-                <Button variant="ghost" size="sm">
-                  Entrar
-                </Button>
+              <Link
+                href="/login"
+                className="inline-flex h-9 items-center px-2 font-mono text-[11.5px] uppercase tracking-[0.12em] text-foreground transition-colors hover:text-ink"
+              >
+                Entrar
               </Link>
-              <Link href="/cadastro">
-                <Button size="sm" className="gap-1">
-                  Começar agora
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
+              <Link
+                href="/cadastro"
+                className="group inline-flex h-9 items-center gap-1.5 rounded-[3px] bg-foreground px-4 font-mono text-[11.5px] uppercase tracking-[0.12em] text-background transition-colors hover:bg-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                Começar agora
+                <ArrowUpRight
+                  className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                  aria-hidden
+                />
               </Link>
             </div>
           )}
@@ -514,9 +517,7 @@ export function LandingHeader() {
             <SheetContent side="right" className="flex w-[min(100vw-2rem,20rem)] flex-col gap-6">
               <SheetHeader className="text-left">
                 <SheetTitle className="flex items-center gap-2">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
-                    <Wallet className="h-4 w-4 text-primary-foreground" />
-                  </div>
+                  <ClariMark />
                   Menu
                 </SheetTitle>
               </SheetHeader>

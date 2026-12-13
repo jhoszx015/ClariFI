@@ -225,7 +225,7 @@ export default function DashboardPage() {
   return (
     <div className="space-y-7">
       <div className="flex flex-col gap-1.5" data-tour="dashboard-greeting">
-        <h1 className="text-2xl font-bold leading-tight text-foreground md:text-3xl">
+        <h1 className="font-display tracking-[-0.015em] text-3xl font-normal leading-tight text-foreground md:text-4xl">
           Olá, {firstName}!
         </h1>
         <p className="text-sm leading-snug text-muted-foreground md:text-base">
@@ -247,7 +247,7 @@ export default function DashboardPage() {
               <p
                 className={cn(
                   'mt-1 text-xs',
-                  patrimonyDeltaPct >= 0 ? 'text-sky-600 dark:text-sky-400' : 'text-destructive',
+                  patrimonyDeltaPct >= 0 ? 'text-primary' : 'text-destructive',
                 )}
               >
                 {patrimonyDeltaPct >= 0 ? '+' : ''}
@@ -269,10 +269,10 @@ export default function DashboardPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Despesas do mês</CardTitle>
-            <TrendingDown className="h-4 w-4 text-destructive" />
+            <TrendingDown className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-destructive">{formatCurrency(dashboardSummary.monthlyExpenses)}</div>
+            <div className="text-2xl font-bold text-foreground">{formatCurrency(dashboardSummary.monthlyExpenses)}</div>
             <p className="text-xs text-muted-foreground">
               Em {expenseCategoriesCount} {expenseCategoriesCount === 1 ? 'categoria' : 'categorias'}
             </p>
@@ -281,10 +281,10 @@ export default function DashboardPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Economia</CardTitle>
-            <PiggyBank className="h-4 w-4 text-emerald-600" />
+            <PiggyBank className="h-4 w-4 text-success" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-emerald-600">{formatCurrency(dashboardSummary.monthlySavings)}</div>
+            <div className="text-2xl font-bold text-success">{formatCurrency(dashboardSummary.monthlySavings)}</div>
             <p className="text-xs text-muted-foreground">{dashboardSummary.savingsRate.toFixed(1)}% da renda</p>
           </CardContent>
         </Card>
@@ -420,7 +420,7 @@ export default function DashboardPage() {
                   <div className="text-right">
                     <p
                       className={`font-semibold ${
-                        transaction.type === 'income' ? 'text-primary' : 'text-destructive'
+                        transaction.type === 'income' ? 'text-primary' : 'text-foreground'
                       }`}
                     >
                       {transaction.type === 'income' ? '+' : '-'}

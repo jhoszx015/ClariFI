@@ -13,18 +13,18 @@ const levelConfig: Record<
 > = {
   low: {
     label: 'Baixo',
-    bar: 'from-emerald-500/90 to-teal-400',
-    glow: 'shadow-emerald-500/20',
+    bar: 'from-success to-success/70',
+    glow: 'shadow-success/20',
   },
   medium: {
     label: 'Médio',
-    bar: 'from-amber-500/90 to-yellow-400',
-    glow: 'shadow-amber-500/25',
+    bar: 'from-warning to-warning/70',
+    glow: 'shadow-warning/20',
   },
   high: {
     label: 'Alto',
-    bar: 'from-rose-600/90 to-orange-500',
-    glow: 'shadow-rose-500/30',
+    bar: 'from-signal to-signal/75',
+    glow: 'shadow-signal/25',
   },
 }
 
@@ -63,9 +63,9 @@ export function ImpulseThermometer({
         <div
           className={cn(
             'rounded-full border border-border/40 px-2 py-0.5 text-xs font-medium',
-            level === 'low' && 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+            level === 'low' && 'bg-success/10 text-success',
             level === 'medium' && 'bg-amber-500/10 text-amber-800 dark:text-amber-400',
-            level === 'high' && 'bg-rose-500/10 text-rose-700 dark:text-rose-400',
+            level === 'high' && 'bg-signal/10 text-signal',
           )}
         >
           Ao vivo

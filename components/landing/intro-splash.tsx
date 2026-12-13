@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from 'react'
 import { m, useReducedMotion } from 'framer-motion'
-import { Wallet } from 'lucide-react'
 
-/** Entrada do logo + pausa + fade da tela inteira (~1,7s total). */
-const LOGO_IN_S = 0.58
-const HOLD_MS = 560
-const FADE_OUT_S = 0.46
+/** Nome em serifa + traço da pena atravessando a tela + fade (~1,8s total). */
+const DRAW_S = 0.95
+const HOLD_MS = 420
+const FADE_OUT_S = 0.45
+const easeOut = [0.16, 1, 0.3, 1] as const
 
 type IntroSplashProps = {
   onComplete: () => void
@@ -22,10 +22,10 @@ export function IntroSplash({ onComplete }: IntroSplashProps) {
       onComplete()
       return
     }
-    const startFade = window.setTimeout(() => setFadeOut(true), Math.round(LOGO_IN_S * 1000) + HOLD_MS)
+    const startFade = window.setTimeout(() => setFadeOut(true), Math.round(DRAW_S * 1000) + HOLD_MS)
     const finish = window.setTimeout(
       () => onComplete(),
-      Math.round(LOGO_IN_S * 1000) + HOLD_MS + Math.round(FADE_OUT_S * 1000) + 40,
+      Math.round(DRAW_S * 1000) + HOLD_MS + Math.round(FADE_OUT_S * 1000) + 40,
     )
     return () => {
       window.clearTimeout(startFade)
@@ -37,55 +37,48 @@ export function IntroSplash({ onComplete }: IntroSplashProps) {
 
   return (
     <m.div
-      className="fixed inset-0 z-[200] flex flex-col items-center justify-center bg-zinc-950 text-white"
+      className="fixed inset-0 z-[200] flex items-center justify-center bg-[oklch(0.175_0.004_265)] text-[oklch(0.935_0.004_95)]"
       initial={false}
       animate={{ opacity: fadeOut ? 0 : 1 }}
       transition={{ duration: FADE_OUT_S, ease: [0.4, 0, 0.2, 1] }}
       aria-hidden
     >
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_38%,rgba(59,130,246,0.14),transparent_55%)]" />
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_100%,rgba(255,255,255,0.05),transparent_42%)]" />
+      <div className="chart-ground opacity-60" />
+
+      <m.svg
+        viewBox="0 0 1200 200"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute inset-x-0 top-1/2 h-40 w-full -translate-y-1/2"
+        initial={{ clipPath: 'inset(-20% 100% -20% 0)' }}
+        animate={{ clipPath: 'inset(-20% 0% -20% 0)' }}
+        transition={{ duration: DRAW_S, ease: [0.45, 0.05, 0.35, 1] }}
+      >
+        <path
+          d="M0 120 L180 116 L300 124 L420 112 L520 118 L600 114 L700 110 L780 116 L880 112 L900 34 L924 118 L1020 112 L1200 116"
+          fill="none"
+          stroke="oklch(0.7 0.13 266)"
+          strokeWidth={1.5}
+          vectorEffect="non-scaling-stroke"
+          strokeLinejoin="round"
+        />
+      </m.svg>
 
       <m.div
-        className="relative flex flex-col items-center gap-5 px-6"
-        initial={{ opacity: 0, scale: 0.9 }}
+        className="relative text-center"
+        initial={{ opacity: 0, y: 10, filter: 'blur(8px)' }}
         animate={{
           opacity: fadeOut ? 0 : 1,
-          scale: fadeOut ? 1.05 : 1,
+          y: fadeOut ? -6 : 0,
+          filter: fadeOut ? 'blur(4px)' : 'blur(0px)',
         }}
-        transition={{
-          opacity: { duration: LOGO_IN_S, ease: [0.16, 1, 0.3, 1] },
-          scale: {
-            duration: fadeOut ? FADE_OUT_S : LOGO_IN_S,
-            ease: fadeOut ? [0.4, 0, 0.2, 1] : [0.16, 1, 0.3, 1],
-          },
-        }}
+        transition={{ duration: fadeOut ? FADE_OUT_S : 0.8, ease: easeOut }}
       >
-        <m.div
-          className="relative flex h-20 w-20 items-center justify-center rounded-2xl bg-primary shadow-2xl ring-1 ring-white/10"
-          animate={{
-            boxShadow: fadeOut
-              ? '0 0 0 0 rgba(59,130,246,0)'
-              : [
-                  '0 0 28px 6px rgba(59,130,246,0.22)',
-                  '0 0 44px 14px rgba(59,130,246,0.18)',
-                  '0 0 28px 6px rgba(59,130,246,0.22)',
-                ],
-          }}
-          transition={{
-            duration: fadeOut ? 0.35 : 2.2,
-            repeat: fadeOut ? 0 : Infinity,
-            ease: 'easeInOut',
-          }}
-        >
-          <Wallet className="h-10 w-10 text-primary-foreground" aria-hidden />
-        </m.div>
-        <div className="text-center">
-          <p className="text-3xl font-semibold tracking-tight sm:text-4xl">ClariFI</p>
-          <p className="mt-2 text-sm font-medium tracking-[0.2em] text-zinc-400 uppercase">
-            Gestão inteligente
-          </p>
-        </div>
+        <p className="font-display text-6xl leading-none tracking-[-0.02em] sm:text-7xl">
+          Clari<span className="italic">FI</span>
+        </p>
+        <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.24em] text-[oklch(0.7_0.008_265)]">
+          Finanças com comportamento
+        </p>
       </m.div>
     </m.div>
   )

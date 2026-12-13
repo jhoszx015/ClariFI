@@ -114,7 +114,7 @@ export default function OrcamentoPage() {
             <PieChart className="h-5 w-5 text-primary" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Orçamento</h1>
+            <h1 className="font-display tracking-[-0.015em] text-3xl font-normal">Orçamento</h1>
             <p className="text-sm text-muted-foreground">Plano mensal por blocos</p>
           </div>
         </div>
@@ -147,13 +147,13 @@ export default function OrcamentoPage() {
               label: 'Sobra',
               value: formatCurrency(monthSavings),
               valueClass:
-                monthSavings >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive',
+                monthSavings >= 0 ? 'text-success' : 'text-destructive',
             },
             {
               label: 'Saldo do plano',
               value: planSummary.totalBudgeted > 0 ? formatCurrency(planSummary.remaining) : '—',
               valueClass:
-                planSummary.remaining >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive',
+                planSummary.remaining >= 0 ? 'text-success' : 'text-destructive',
             },
           ].map((item) => (
             <div
@@ -212,7 +212,7 @@ export default function OrcamentoPage() {
                   ins.tone === 'warn' &&
                     'border-amber-500/35 bg-amber-500/10 text-amber-950 dark:text-amber-100',
                   ins.tone === 'good' &&
-                    'border-emerald-500/30 bg-emerald-500/10 text-emerald-900 dark:text-emerald-100',
+                    'border-success/30 bg-success/10 text-success',
                   ins.tone === 'neutral' && 'border-border/60 bg-muted/30 text-foreground',
                 )}
               >

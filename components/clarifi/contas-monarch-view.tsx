@@ -82,11 +82,11 @@ const formatCurrency = (value: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value)
 
 const BUCKET_ORDER: { key: AssetBucketKey; label: string; barClass: string }[] = [
-  { key: 'investments', label: 'Investimentos', barClass: 'bg-sky-500' },
-  { key: 'cash', label: 'Dinheiro e conta corrente', barClass: 'bg-emerald-500' },
-  { key: 'vehicles', label: 'Veículos', barClass: 'bg-orange-500' },
-  { key: 'real_estate', label: 'Imóveis', barClass: 'bg-violet-500' },
-  { key: 'other', label: 'Outros ativos / dívidas', barClass: 'bg-slate-500' },
+  { key: 'investments', label: 'Investimentos', barClass: 'bg-[var(--expense-chart-3)]' },
+  { key: 'cash', label: 'Dinheiro e conta corrente', barClass: 'bg-[var(--expense-chart-1)]' },
+  { key: 'vehicles', label: 'Veículos', barClass: 'bg-[var(--expense-chart-4)]' },
+  { key: 'real_estate', label: 'Imóveis', barClass: 'bg-[var(--expense-chart-5)]' },
+  { key: 'other', label: 'Outros ativos / dívidas', barClass: 'bg-[var(--expense-chart-6)]' },
 ]
 
 const BUCKET_IDS: AssetBucketKey[] = [...DEFAULT_BUCKET_ORDER]
@@ -477,7 +477,7 @@ export function ContasMonarchView() {
         <DashboardPanelBack />
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">Contas</h1>
+            <h1 className="font-display tracking-[-0.015em] text-3xl font-normal text-foreground md:text-4xl">Contas</h1>
             <p className="mt-1 text-sm text-muted-foreground">
               Quanto você tem disponível e onde esse dinheiro está — sem gráficos de investimento (isso fica na aba
               Investimentos).

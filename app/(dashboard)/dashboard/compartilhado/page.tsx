@@ -118,7 +118,7 @@ export default function CompartilhadoPage() {
     <div className="space-y-6">
       <DashboardPanelBack />
       <div>
-        <h1 className="text-2xl font-bold md:text-3xl">Finanças em conjunto</h1>
+        <h1 className="font-display tracking-[-0.015em] text-3xl font-normal md:text-4xl">Finanças em conjunto</h1>
         <p className="text-muted-foreground mt-1">
           Modo compartilhado para casal e família: metas da casa, gastos individuais e visão unificada.
         </p>
@@ -219,7 +219,7 @@ export default function CompartilhadoPage() {
                 <CardTitle className="text-sm font-medium text-muted-foreground">Renda do mês</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+                <p className="text-2xl font-bold text-success">
                   {formatCurrency(summary.totalIncome)}
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">Entradas registradas</p>

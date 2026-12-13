@@ -67,7 +67,7 @@ function daysBetween(a: Date, b: Date) {
 }
 
 const insightStyles = {
-  success: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200',
+  success: 'border-success/30 bg-success/10 text-success',
   warning: 'border-amber-500/35 bg-amber-500/10 text-amber-900 dark:text-amber-100',
   danger: 'border-destructive/40 bg-destructive/10 text-destructive',
 }
@@ -185,7 +185,7 @@ export default function CartaoCreditoPage() {
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-2 text-primary">
             <CreditCard className="h-8 w-8" />
-            <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Cartão de crédito</h1>
+            <h1 className="font-display tracking-[-0.015em] text-3xl font-normal md:text-4xl">Cartão de crédito</h1>
           </div>
           <p className="max-w-2xl text-muted-foreground">
             Veja limite, fatura e compras recentes em um só lugar — linguagem simples, sem simulações complicadas.
@@ -303,7 +303,7 @@ export default function CartaoCreditoPage() {
             </div>
             <div className="rounded-lg border border-border/50 bg-muted/20 px-3 py-3">
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Limite disponível</p>
-              <p className="mt-1 text-xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+              <p className="mt-1 text-xl font-bold tabular-nums text-success">
                 {formatCurrency(limitAvailable)}
               </p>
             </div>

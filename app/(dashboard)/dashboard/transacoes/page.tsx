@@ -319,7 +319,7 @@ function TransactionsPageContent() {
       {/* Header */}
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground md:text-3xl">Transações</h1>
+          <h1 className="font-display tracking-[-0.015em] text-3xl font-normal text-foreground md:text-4xl">Transações</h1>
           <p className="text-muted-foreground">
             Histórico e categorias. Cada lançamento que você registra alimenta o painel, os alertas de
             entradas e saídas e as análises de consumo.
@@ -511,10 +511,10 @@ function TransactionsPageContent() {
             <CardTitle className="text-sm font-medium text-muted-foreground">
               Total de Despesas
             </CardTitle>
-            <TrendingDown className="h-4 w-4 text-destructive" />
+            <TrendingDown className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-destructive">
+            <div className="text-2xl font-bold text-foreground">
               {formatCurrency(totalExpenses)}
             </div>
           </CardContent>
@@ -524,10 +524,10 @@ function TransactionsPageContent() {
             <CardTitle className="text-sm font-medium text-muted-foreground">
               Saldo
             </CardTitle>
-            <TrendingUp className="h-4 w-4 text-emerald" />
+            <TrendingUp className="h-4 w-4 text-success" />
           </CardHeader>
           <CardContent>
-            <div className={`text-2xl font-bold ${totalIncome - totalExpenses >= 0 ? 'text-emerald' : 'text-destructive'}`}>
+            <div className={`text-2xl font-bold ${totalIncome - totalExpenses >= 0 ? 'text-success' : 'text-destructive'}`}>
               {formatCurrency(totalIncome - totalExpenses)}
             </div>
           </CardContent>
@@ -643,7 +643,7 @@ function TransactionsPageContent() {
                     {!r.active && <span className="ml-2 text-xs font-normal text-muted-foreground">(pausado)</span>}
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    <span className={r.type === 'income' ? 'text-primary' : 'text-destructive'}>
+                    <span className={r.type === 'income' ? 'text-primary' : 'text-foreground'}>
                       {r.type === 'income' ? '+' : '-'}
                       {formatCurrency(r.amount)}
                     </span>{' '}
@@ -749,7 +749,7 @@ function TransactionsPageContent() {
                   <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 sm:block sm:shrink-0 sm:text-right">
                     <p
                       className={`text-lg font-semibold tabular-nums ${
-                        transaction.type === 'income' ? 'text-primary' : 'text-destructive'
+                        transaction.type === 'income' ? 'text-primary' : 'text-foreground'
                       }`}
                     >
                       {transaction.type === 'income' ? '+' : '-'}

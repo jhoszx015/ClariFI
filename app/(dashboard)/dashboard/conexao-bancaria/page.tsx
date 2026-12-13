@@ -31,7 +31,7 @@ export default function BankConnectionPage() {
 
       <div>
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-bold text-foreground md:text-3xl">Conexão bancária</h1>
+          <h1 className="font-display tracking-[-0.015em] text-3xl font-normal text-foreground md:text-4xl">Conexão bancária</h1>
           <Badge variant="secondary" className="gap-1">
             <Clock className="h-3 w-3" />
             Em breve
