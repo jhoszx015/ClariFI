@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo } from 'react'
+import { Fragment, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react'
 import Link from 'next/link'
 import { DashboardQuickActions } from '@/components/clarifi/dashboard-quick-actions'
 import { Button } from '@/components/ui/button'
@@ -26,6 +26,27 @@ import {
   XCircle,
 } from 'lucide-react'
 import { DashboardChartsSection } from '@/components/clarifi/dashboard-charts-section'
+import { DashboardCustomizeSheet } from '@/components/clarifi/dashboard-customize-sheet'
+import {
+  dashboardRows,
+  defaultDashboardLayout,
+  type DashboardBlockId,
+} from '@/lib/dashboard/dashboard-layout'
+import { selectDashboardLayout, useDashboardLayoutStore } from '@/lib/store/dashboard-layout-store'
+
+/** Durante o tour guiado o painel mostra o layout padrão, para todos os passos acharem seu bloco. */
+function subscribeTour(onChange: () => void) {
+  const mo = new MutationObserver(onChange)
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+  return () => mo.disconnect()
+}
+function useTourActive() {
+  return useSyncExternalStore(
+    subscribeTour,
+    () => document.documentElement.classList.contains('dashboard-tour-active'),
+    () => false,
+  )
+}
 
 const formatCurrency = (value: number) => {
   return new Intl.NumberFormat('pt-BR', {
@@ -50,6 +71,11 @@ const alertStyles = {
 
 export default function DashboardPage() {
   const userName = useAuthStore((state) => state.user?.name)
+  const userId = useAuthStore((state) => state.user?.id)
+  const layout = useDashboardLayoutStore(selectDashboardLayout(userId))
+  const setLayout = useDashboardLayoutStore((state) => state.setLayout)
+  const resetLayout = useDashboardLayoutStore((state) => state.resetLayout)
+  const tourActive = useTourActive()
   const transactions = useFinanceStore((state) => state.transactions)
   const goals = useFinanceStore((state) => state.goals)
   const alerts = useFinanceStore((state) => state.alerts)
@@ -222,19 +248,11 @@ export default function DashboardPage() {
     return { categoryChartData, categoryChartInsights: categoryChartInsights.slice(0, 2) }
   }, [transactions])
 
-  return (
-    <div className="space-y-7">
-      <div className="flex flex-col gap-1.5" data-tour="dashboard-greeting">
-        <h1 className="font-display tracking-[-0.015em] text-3xl font-normal leading-tight text-foreground md:text-4xl">
-          Olá, {firstName}!
-        </h1>
-        <p className="text-sm leading-snug text-muted-foreground md:text-base">
-          Aqui está o essencial para decidir seu próximo passo hoje.
-        </p>
-      </div>
-
+  const blocks: Record<DashboardBlockId, ReactNode> = {
+    'quick-actions': (
       <DashboardQuickActions />
-
+    ),
+    'summary': (
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4" data-tour="dashboard-summary">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -289,7 +307,8 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
       </div>
-
+    ),
+    'insights': (
       <Card className={insights.riskNegative ? 'border-destructive/40 bg-destructive/5' : 'border-border/60'} data-tour="dashboard-insights">
         <CardHeader>
           <CardTitle>Visão geral objetiva do mês</CardTitle>
@@ -332,15 +351,16 @@ export default function DashboardPage() {
           </div>
         </CardContent>
       </Card>
-
+    ),
+    'charts': (
       <DashboardChartsSection
         categoryChartData={categoryChartData}
         categoryChartInsights={categoryChartInsights}
         formatCurrency={formatCurrency}
       />
-
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-1">
+    ),
+    'goals': (
+      <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
               <CardTitle>Metas</CardTitle>
@@ -375,8 +395,9 @@ export default function DashboardPage() {
             })}
           </CardContent>
         </Card>
-
-        <Card className="lg:col-span-2">
+    ),
+    'transactions': (
+      <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
               <CardTitle>Transações recentes</CardTitle>
@@ -440,10 +461,9 @@ export default function DashboardPage() {
             </div>
           </CardContent>
         </Card>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
+    ),
+    'alerts': (
+      <Card>
           <CardHeader>
             <CardTitle>Alertas</CardTitle>
             <CardDescription>Entradas e saídas registradas recentemente</CardDescription>
@@ -472,8 +492,9 @@ export default function DashboardPage() {
             )}
           </CardContent>
         </Card>
-
-        <Card className="bg-gradient-to-br from-primary/5 to-secondary/5">
+    ),
+    'coach': (
+      <Card className="bg-gradient-to-br from-primary/5 to-secondary/5">
           <CardHeader>
             <div className="flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-primary" />
@@ -508,7 +529,40 @@ export default function DashboardPage() {
             )}
           </CardContent>
         </Card>
+    ),
+  }
+
+  const rows = dashboardRows(tourActive ? defaultDashboardLayout() : layout)
+
+  return (
+    <div className="space-y-7">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-1.5" data-tour="dashboard-greeting">
+          <h1 className="font-display tracking-[-0.015em] text-3xl font-normal leading-tight text-foreground md:text-4xl">
+            Olá, {firstName}!
+          </h1>
+          <p className="text-sm leading-snug text-muted-foreground md:text-base">
+            Aqui está o essencial para decidir seu próximo passo hoje.
+          </p>
+        </div>
+        <DashboardCustomizeSheet
+          layout={layout}
+          onChange={(next) => userId && setLayout(userId, next)}
+          onReset={() => userId && resetLayout(userId)}
+        />
       </div>
+
+      {rows.map((row) =>
+        row.blocks.length === 2 ? (
+          <div key={row.blocks.join('+')} className="grid gap-4 lg:grid-cols-2">
+            {row.blocks.map((id) => (
+              <Fragment key={id}>{blocks[id]}</Fragment>
+            ))}
+          </div>
+        ) : (
+          <Fragment key={row.blocks[0]}>{blocks[row.blocks[0]]}</Fragment>
+        ),
+      )}
     </div>
   )
 }
