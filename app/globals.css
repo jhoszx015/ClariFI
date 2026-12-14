@@ -533,7 +533,7 @@ html.pen-cursor-active :is(input:not([type='checkbox']):not([type='radio']):not(
   height: 10px;
   margin: -5px 0 0 -5px;
   border-radius: 999px;
-  border: 1px solid var(--ink);
+  border: 1px solid var(--foreground);
   opacity: 0;
 }
 
