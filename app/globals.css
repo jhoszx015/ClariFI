@@ -656,3 +656,53 @@ html.pen-cursor-active :is(input:not([type='checkbox']):not([type='radio']):not(
   from { clip-path: inset(10% 5% 0 5%); }
   to { clip-path: inset(0 0 0 0); }
 }
+
+/* —— Painel: rolagem animada, versão contida (modo de trabalho) ——
+   O conteúdo rola dentro de .dash-scroller; a linha do cabeçalho lê essa rolagem
+   por uma timeline nomeada. Nada começa invisível. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .dash-timeline-scope {
+      timeline-scope: --dash-scroll;
+    }
+
+    .dash-scroller {
+      scroll-timeline: --dash-scroll block;
+    }
+
+    .dash-scroll-progress {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 1px;
+      background: var(--ink);
+      transform-origin: left;
+      animation: scroll-grow-x linear both;
+      animation-timeline: --dash-scroll;
+    }
+
+    /* Cartões de primeiro nível sobem de leve ao entrar na área visível */
+    .dash-scroller [data-slot='card']:not([data-slot='card'] [data-slot='card']) {
+      animation: dash-card-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+
+    /* Durante o tour guiado, os cartões ficam parados para o destaque não sair do lugar */
+    html.dashboard-tour-active .dash-scroller [data-slot='card'] {
+      animation: none;
+    }
+  }
+}
+
+@keyframes dash-card-in {
+  from {
+    transform: translateY(18px) scale(0.985);
+    opacity: 0.4;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}

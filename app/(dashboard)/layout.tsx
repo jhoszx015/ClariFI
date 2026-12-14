@@ -307,11 +307,12 @@ export default function DashboardLayout({
 
       <SidebarInset
         className={cn(
-          'relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-background',
+          'dash-timeline-scope relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-background',
           'md:!m-0 md:!shadow-none',
         )}
       >
-        <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border/60 bg-background px-3 sm:gap-4 sm:px-4">
+        <header className="relative flex h-14 shrink-0 items-center gap-2 border-b border-border/60 bg-background px-3 sm:gap-4 sm:px-4">
+          <span className="dash-scroll-progress" aria-hidden />
           <SidebarTrigger className="md:hidden" />
           <div className="flex-1" />
           <div
@@ -379,7 +380,7 @@ export default function DashboardLayout({
           className="min-h-0 flex-1"
           fadeClassName="from-background"
           srHint="Role para cima ou para baixo para ver mais da página."
-          scrollClassName="p-4 pb-10 md:p-6 md:pb-12"
+          scrollClassName="dash-scroller p-4 pb-10 md:p-6 md:pb-12"
         >
           {children}
         </ScrollAreaHints>
