@@ -553,3 +553,106 @@ html.pen-cursor-active :is(input:not([type='checkbox']):not([type='radio']):not(
 .pen-cursor[data-pressed='true'] > span {
   transform: scale(0.8);
 }
+
+/* —— Landing: animações ligadas à rolagem (CSS nativo, sem JS) ——
+   Sem suporte a animation-timeline ou com "reduzir movimento", tudo fica parado e visível. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* Linha de progresso da leitura no cabeçalho */
+    .scroll-progress {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 1px;
+      background: var(--ink);
+      transform-origin: left;
+      animation: scroll-grow-x linear both;
+      animation-timeline: scroll(root block);
+    }
+
+    /* Hero: o título sobe e esmaece ao sair da tela */
+    .scroll-hero-drift {
+      animation: scroll-hero-drift linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 70vh;
+    }
+
+    /* Filete do topo da seção desenhado pela pena */
+    .scroll-rule {
+      position: relative;
+      border-top-color: transparent;
+    }
+    .scroll-rule::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: -1px;
+      height: 1px;
+      background: color-mix(in oklch, var(--foreground) 15%, transparent);
+      transform-origin: left;
+      animation: scroll-grow-x linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 35%;
+    }
+
+    /* Títulos de seção: sobem e ganham foco */
+    .scroll-rise {
+      animation: scroll-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 5% cover 30%;
+    }
+
+    /* Linhas de recursos: deslizam da margem, a régua acompanha */
+    .scroll-row {
+      animation: scroll-row linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+
+    /* Sinais e marcadores: surgem quando entram */
+    .scroll-pop {
+      animation: scroll-pop linear both;
+      animation-timeline: view();
+      animation-range: entry 40% cover 25%;
+    }
+
+    /* Diagnóstico: a folha escura se abre */
+    .scroll-sheet {
+      animation: scroll-sheet linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 40%;
+    }
+  }
+}
+
+@keyframes scroll-grow-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes scroll-hero-drift {
+  to { transform: translateY(-48px); opacity: 0.35; }
+}
+
+@keyframes scroll-rise {
+  from { transform: translateY(32px); opacity: 0.15; filter: blur(6px); }
+  to { transform: none; opacity: 1; filter: blur(0); }
+}
+
+@keyframes scroll-row {
+  from { transform: translateX(-24px); opacity: 0; clip-path: inset(0 100% 0 0); }
+  to { transform: none; opacity: 1; clip-path: inset(0 0 0 0); }
+}
+
+@keyframes scroll-pop {
+  from { transform: scale(0); }
+  70% { transform: scale(1.6); }
+  to { transform: scale(1); }
+}
+
+@keyframes scroll-sheet {
+  from { clip-path: inset(10% 5% 0 5%); }
+  to { clip-path: inset(0 0 0 0); }
+}

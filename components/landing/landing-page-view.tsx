@@ -146,7 +146,7 @@ function Hero({ play }: { play: boolean }) {
     <section className="relative flex min-h-[calc(100svh-4rem)] flex-col overflow-x-clip">
       <div className="mx-auto flex w-full max-w-[90rem] flex-1 flex-col px-5 sm:px-8 lg:px-12">
         <div className="pt-12 sm:pt-16 lg:pt-20">
-          <h1 className="font-display text-[clamp(2.4rem,10.4vw,9.5rem)] font-normal leading-[0.88] tracking-[-0.03em] text-foreground">
+          <h1 className="scroll-hero-drift font-display text-[clamp(2.4rem,10.4vw,9.5rem)] font-normal leading-[0.88] tracking-[-0.03em] text-foreground">
             Finanças <span className="italic">com</span>
             <br />
             comportamento
@@ -219,10 +219,10 @@ function Problem() {
     'Hábitos que não mudam, mesmo conhecendo os erros.',
   ]
   return (
-    <section className="border-t border-foreground/15">
+    <section className="scroll-rule border-t border-foreground/15">
       <div className="mx-auto grid max-w-[90rem] gap-10 px-5 py-20 sm:px-8 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-16 md:py-28 lg:px-12">
         <div>
-          <h2 className="font-display text-[clamp(2.4rem,5vw,4.25rem)] font-normal leading-[0.98] tracking-[-0.02em] text-balance">
+          <h2 className="scroll-rise font-display text-[clamp(2.4rem,5vw,4.25rem)] font-normal leading-[0.98] tracking-[-0.02em] text-balance">
             Você sabe para onde vai o seu dinheiro?
           </h2>
           <p className="mt-6 max-w-[52ch] text-[17px] leading-relaxed text-muted-foreground">
@@ -236,7 +236,7 @@ function Problem() {
               key={item}
               className="flex items-baseline gap-4 border-b border-foreground/15 py-4 text-[17px] leading-snug"
             >
-              <span className="h-1.5 w-1.5 shrink-0 translate-y-[-2px] rounded-full bg-signal" aria-hidden />
+              <span className="scroll-pop h-1.5 w-1.5 shrink-0 translate-y-[-2px] rounded-full bg-signal" aria-hidden />
               {item}
             </li>
           ))}
@@ -248,10 +248,10 @@ function Problem() {
 
 function Features() {
   return (
-    <section id="recursos" className="scroll-mt-16 border-t border-foreground/15 bg-background/40">
+    <section id="recursos" className="scroll-rule scroll-mt-16 border-t border-foreground/15 bg-background/40">
       <div className="mx-auto max-w-[90rem] px-5 py-20 sm:px-8 md:py-28 lg:px-12">
         <div className="grid gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-16">
-          <h2 className="font-display text-[clamp(2.4rem,5vw,4.25rem)] font-normal leading-[0.98] tracking-[-0.02em] text-balance">
+          <h2 className="scroll-rise font-display text-[clamp(2.4rem,5vw,4.25rem)] font-normal leading-[0.98] tracking-[-0.02em] text-balance">
             O que o ClariFI registra
           </h2>
           <p className="max-w-[52ch] self-end text-[17px] leading-relaxed text-muted-foreground">
@@ -264,7 +264,7 @@ function Features() {
           {FEATURES.map((f) => (
             <div
               key={f.tag}
-              className="group grid gap-2 border-b border-foreground/15 py-6 transition-colors duration-300 hover:bg-foreground/[0.025] md:grid-cols-[10rem_minmax(0,5fr)_minmax(0,6fr)] md:gap-10 md:py-7"
+              className="scroll-row group grid gap-2 border-b border-foreground/15 py-6 transition-colors duration-300 hover:bg-foreground/[0.025] md:grid-cols-[10rem_minmax(0,5fr)_minmax(0,6fr)] md:gap-10 md:py-7"
             >
               <dt className={`${label} pt-1.5 text-muted-foreground transition-colors group-hover:text-ink`}>
                 {f.tag}
@@ -286,10 +286,10 @@ function HowItWorks() {
   const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 30, mass: 0.4 })
 
   return (
-    <section id="como-funciona" className="scroll-mt-16 border-t border-foreground/15">
+    <section id="como-funciona" className="scroll-rule scroll-mt-16 border-t border-foreground/15">
       <div className="mx-auto max-w-[90rem] px-5 py-20 sm:px-8 md:py-28 lg:px-12">
         <div className="grid gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-16">
-          <h2 className="font-display text-[clamp(2.4rem,5vw,4.25rem)] font-normal leading-[0.98] tracking-[-0.02em] text-balance">
+          <h2 className="scroll-rise font-display text-[clamp(2.4rem,5vw,4.25rem)] font-normal leading-[0.98] tracking-[-0.02em] text-balance">
             Como o registro funciona
           </h2>
           <p className="max-w-[52ch] self-end text-[17px] leading-relaxed text-muted-foreground">
@@ -313,8 +313,8 @@ function HowItWorks() {
               <span
                 className={
                   s.title === 'Sinal'
-                    ? 'absolute left-0 top-[2.1rem] h-[0.6rem] w-[0.6rem] rounded-full bg-signal md:-left-[5.8rem] md:top-[2.75rem]'
-                    : 'absolute left-0 top-[2.1rem] h-[0.6rem] w-[0.6rem] rounded-full border border-ink bg-background md:-left-[5.8rem] md:top-[2.75rem]'
+                    ? 'scroll-pop absolute left-0 top-[2.1rem] h-[0.6rem] w-[0.6rem] rounded-full bg-signal md:-left-[5.8rem] md:top-[2.75rem]'
+                    : 'scroll-pop absolute left-0 top-[2.1rem] h-[0.6rem] w-[0.6rem] rounded-full border border-ink bg-background md:-left-[5.8rem] md:top-[2.75rem]'
                 }
                 aria-hidden
               />
@@ -333,10 +333,10 @@ function HowItWorks() {
 
 function Verdict() {
   return (
-    <section id="diagnostico" className="scroll-mt-16 border-t border-foreground/15 bg-foreground text-background">
+    <section id="diagnostico" className="scroll-sheet scroll-mt-16 border-t border-foreground/15 bg-foreground text-background">
       <div className="mx-auto grid max-w-[90rem] gap-12 px-5 py-20 sm:px-8 md:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] md:items-end md:py-28 lg:px-12">
         <div>
-          <h2 className="font-display text-[clamp(2.8rem,7vw,6rem)] font-normal leading-[0.92] tracking-[-0.025em] text-balance">
+          <h2 className="scroll-rise font-display text-[clamp(2.8rem,7vw,6rem)] font-normal leading-[0.92] tracking-[-0.025em] text-balance">
             Qual é o seu <span className="italic">padrão</span>?
           </h2>
           <p className="mt-6 max-w-[50ch] text-[17px] leading-relaxed text-background/70">
