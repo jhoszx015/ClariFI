@@ -7,6 +7,7 @@ import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import { LandingHeader } from '@/components/landing-header'
 import { IntroSplash } from '@/components/landing/intro-splash'
 import { RecorderTrace } from '@/components/landing/recorder-trace'
+import { PenCursor } from '@/components/landing/pen-cursor'
 import { Wordmark } from '@/components/clarifi/wordmark'
 import {
   handleLandingHashLink,
@@ -117,6 +118,7 @@ export function LandingPageView() {
 
   return (
     <LazyMotion features={domAnimation} strict>
+      <PenCursor />
       {introBlocking ? <IntroSplash onComplete={handleIntroComplete} /> : null}
 
       <div

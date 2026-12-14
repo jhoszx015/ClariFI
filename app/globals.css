@@ -453,3 +453,103 @@ html.dashboard-tour-active .scroll-area-hint {
     stroke-dashoffset: 0 !important;
   }
 }
+
+/* —— Cursor da landing: mira do registrador + rastro da pena —— */
+html.pen-cursor-active,
+html.pen-cursor-active * {
+  cursor: none;
+}
+
+html.pen-cursor-active :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), textarea, [contenteditable='true']) {
+  cursor: text;
+}
+
+.pen-cursor-trail {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 300;
+  pointer-events: none;
+}
+
+.pen-cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 301;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease-out;
+  will-change: transform;
+}
+
+.pen-cursor[data-visible='true'] {
+  opacity: 1;
+}
+
+.pen-cursor[data-mode='text'] {
+  opacity: 0;
+}
+
+.pen-cursor > span {
+  position: absolute;
+  display: block;
+  transition:
+    width 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    height 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    margin 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.2s ease-out,
+    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Mira: dois filetes finos e o ponto da pena */
+.pen-cursor__h {
+  width: 18px;
+  height: 1px;
+  margin: -0.5px 0 0 -9px;
+  background: var(--foreground);
+  opacity: 0.55;
+}
+
+.pen-cursor__v {
+  width: 1px;
+  height: 18px;
+  margin: -9px 0 0 -0.5px;
+  background: var(--foreground);
+  opacity: 0.55;
+}
+
+.pen-cursor__dot {
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  border-radius: 999px;
+  background: var(--ink);
+}
+
+.pen-cursor__ring {
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 999px;
+  border: 1px solid var(--ink);
+  opacity: 0;
+}
+
+/* Sobre links e botões: a mira vira um anel de tinta */
+.pen-cursor[data-mode='ring'] .pen-cursor__ring {
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  opacity: 1;
+}
+
+.pen-cursor[data-mode='ring'] .pen-cursor__h,
+.pen-cursor[data-mode='ring'] .pen-cursor__v {
+  opacity: 0;
+}
+
+.pen-cursor[data-pressed='true'] > span {
+  transform: scale(0.8);
+}
