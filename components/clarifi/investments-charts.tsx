@@ -8,7 +8,6 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  ResponsiveContainer,
   PieChart,
   Pie,
   Cell,
@@ -17,6 +16,7 @@ import {
 } from 'recharts'
 import type { PieSectorDataItem } from 'recharts/types/polar/Pie'
 import { cn } from '@/lib/utils'
+import { ChartStage, useChartMotion } from '@/components/clarifi/chart-stage'
 
 const formatPct = (v: number) => `${v.toFixed(1)}%`
 
@@ -33,6 +33,7 @@ export function PortfolioLineChart({
   portfolio: { month: string; value: number }[]
   benchmark: { month: string; value: number }[]
 }) {
+  const chartMotion = useChartMotion()
   const merged = portfolio.map((p, i) => ({
     month: p.month,
     carteira: p.value,
@@ -46,7 +47,7 @@ export function PortfolioLineChart({
 
   return (
     <div className="h-[280px] w-full [&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground">
-      <ResponsiveContainer width="100%" height="100%">
+      <ChartStage>
         <LineChart data={merged} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" strokeOpacity={0.6} />
           <XAxis dataKey="month" tick={{ fontSize: 11 }} />
@@ -73,6 +74,7 @@ export function PortfolioLineChart({
             strokeWidth={2.5}
             dot={{ r: 3, fill: STROKE_CARTEIRA }}
             activeDot={{ r: 5 }}
+            {...chartMotion(0, 1400)}
           />
           <Line
             type="monotone"
@@ -82,10 +84,11 @@ export function PortfolioLineChart({
             strokeDasharray="5 5"
             strokeWidth={2}
             dot={false}
+            {...chartMotion(1, 1400)}
           />
           <Legend />
         </LineChart>
-      </ResponsiveContainer>
+      </ChartStage>
     </div>
   )
 }
@@ -190,6 +193,7 @@ export function AllocationPieChart({
   const [hoverIndex, setHoverIndex] = useState<number | undefined>(undefined)
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
 
+  const chartMotion = useChartMotion()
   const total = data.reduce((sum, item) => sum + item.value, 0)
   const rows: AllocationRow[] = useMemo(
     () =>
@@ -220,7 +224,7 @@ export function AllocationPieChart({
           selected ? 'w-[240px] sm:w-[280px]' : 'w-full max-w-[320px]',
         )}
       >
-        <ResponsiveContainer width="100%" height="100%">
+        <ChartStage>
           <PieChart>
             <Pie
               data={rows}
@@ -231,6 +235,9 @@ export function AllocationPieChart({
               innerRadius={68}
               outerRadius={104}
               paddingAngle={3}
+              startAngle={90}
+              endAngle={-270}
+              {...chartMotion(0, 1200)}
               stroke="var(--card)"
               strokeWidth={2}
               activeIndex={highlightIndex}
@@ -257,7 +264,7 @@ export function AllocationPieChart({
             </Pie>
             <Tooltip content={<AllocationTooltip />} cursor={false} />
           </PieChart>
-        </ResponsiveContainer>
+        </ChartStage>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5 text-center">
           <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Total</span>
           <span className="max-w-[96px] text-base font-bold leading-tight tabular-nums text-foreground">

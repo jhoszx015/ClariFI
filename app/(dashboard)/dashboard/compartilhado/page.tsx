@@ -22,7 +22,8 @@ import { aggregateHouseholdMonth, sharedGoalsProgress } from '@/lib/analytics/ho
 import { Users, AlertTriangle, Home, Target, Copy, Mail } from 'lucide-react'
 import { toast } from 'sonner'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, Cell, Legend, Tooltip, XAxis, YAxis } from 'recharts'
+import { ChartStage, useChartMotion } from '@/components/clarifi/chart-stage'
 import type { Goal } from '@/types'
 
 const formatCurrency = (v: number) =>
@@ -34,6 +35,7 @@ const BAR_COLORS: Record<string, string> = {
 }
 
 export default function CompartilhadoPage() {
+  const chartMotion = useChartMotion()
   const householdEnabled = useFinanceStore((state) => state.householdEnabled)
   const setHouseholdEnabled = useFinanceStore((state) => state.setHouseholdEnabled)
   const householdName = useFinanceStore((state) => state.householdName)
@@ -254,7 +256,7 @@ export default function CompartilhadoPage() {
             </CardHeader>
             <CardContent className="h-[280px]">
               <div className="h-full w-full [&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground">
-                <ResponsiveContainer width="100%" height="100%">
+                <ChartStage>
                   <BarChart data={compareData} layout="vertical" margin={{ top: 8, right: 16, left: 4, bottom: 8 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" strokeOpacity={0.6} horizontal={false} />
                     <XAxis
@@ -286,9 +288,7 @@ export default function CompartilhadoPage() {
                     <Bar
                       dataKey="Gastos"
                       radius={[0, 6, 6, 0]}
-                      isAnimationActive
-                      animationDuration={450}
-                      animationEasing="ease-out"
+                      {...chartMotion(0, 900)}
                     >
                       {compareData.map((row) => (
                         <Cell
@@ -298,7 +298,7 @@ export default function CompartilhadoPage() {
                       ))}
                     </Bar>
                   </BarChart>
-                </ResponsiveContainer>
+                </ChartStage>
               </div>
             </CardContent>
           </Card>

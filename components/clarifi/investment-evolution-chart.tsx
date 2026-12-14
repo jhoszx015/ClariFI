@@ -7,11 +7,11 @@ import {
   CartesianGrid,
   Legend,
   Line,
-  ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts'
+import { ChartStage, useChartMotion } from '@/components/clarifi/chart-stage'
 import type { InvestmentEvolutionPoint } from '@/lib/data/investment-evolution-mock'
 
 const STROKE_PORTFOLIO = 'var(--chart-1)'
@@ -82,6 +82,7 @@ function toChartRows(series: InvestmentEvolutionPoint[]): ChartRow[] {
 
 function InvestmentEvolutionChartInner({ series }: { series: InvestmentEvolutionPoint[] }) {
   const chartData = useMemo(() => toChartRows(series), [series])
+  const chartMotion = useChartMotion()
 
   const yMax = useMemo(() => {
     const max = Math.max(...chartData.flatMap((d) => [d.carteira, d.benchmark]), 0)
@@ -92,7 +93,7 @@ function InvestmentEvolutionChartInner({ series }: { series: InvestmentEvolution
 
   return (
     <div className="h-[340px] w-full [&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground [&_.recharts-legend-item-text]:!fill-muted-foreground">
-      <ResponsiveContainer width="100%" height="100%">
+      <ChartStage>
         <AreaChart data={chartData} margin={{ top: 12, right: 16, left: 4, bottom: 4 }}>
           <defs>
             <linearGradient id={FILL_ID} x1="0" y1="0" x2="0" y2="1">
@@ -127,9 +128,7 @@ function InvestmentEvolutionChartInner({ series }: { series: InvestmentEvolution
             fill={`url(#${FILL_ID})`}
             dot={{ r: 3, fill: STROKE_PORTFOLIO, strokeWidth: 0 }}
             activeDot={{ r: 6, fill: STROKE_PORTFOLIO, stroke: 'var(--card)', strokeWidth: 2 }}
-            isAnimationActive
-            animationDuration={800}
-            animationEasing="ease-out"
+            {...chartMotion(0, 1400)}
           />
           <Line
             type="monotone"
@@ -140,11 +139,10 @@ function InvestmentEvolutionChartInner({ series }: { series: InvestmentEvolution
             strokeDasharray="6 4"
             dot={false}
             activeDot={{ r: 4, fill: STROKE_BENCHMARK }}
-            isAnimationActive
-            animationDuration={800}
+            {...chartMotion(1, 1400)}
           />
         </AreaChart>
-      </ResponsiveContainer>
+      </ChartStage>
     </div>
   )
 }

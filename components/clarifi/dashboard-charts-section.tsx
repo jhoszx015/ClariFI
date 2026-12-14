@@ -5,7 +5,8 @@ import Link from 'next/link'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { Pie, PieChart, ResponsiveContainer, Tooltip, Sector, Cell } from 'recharts'
+import { Pie, PieChart, Tooltip, Sector, Cell } from 'recharts'
+import { ChartStage, useChartMotion } from '@/components/clarifi/chart-stage'
 import { Lightbulb, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -93,7 +94,7 @@ export function DashboardChartsSection({
     [ranked, pinnedKey],
   )
 
-  const pieAnimDuration = reducedMotion ? 0 : 800
+  const chartMotion = useChartMotion()
 
   const toggleCategoryPin = (key: string) => {
     setPinnedKey((p) => (p === key ? null : key))
@@ -208,7 +209,7 @@ export function DashboardChartsSection({
                 </div>
               </div>
               <div className="h-full w-full [transition:opacity] duration-300">
-                <ResponsiveContainer width="100%" height="100%">
+                <ChartStage>
                 <PieChart>
                   <Pie
                     data={ranked}
@@ -219,9 +220,9 @@ export function DashboardChartsSection({
                     innerRadius="56%"
                     outerRadius="86%"
                     paddingAngle={2}
-                    isAnimationActive
-                    animationDuration={pieAnimDuration}
-                    animationEasing="ease-out"
+                    startAngle={90}
+                    endAngle={-270}
+                    {...chartMotion(0, 1200)}
                     activeIndex={activeIndex}
                     activeShape={renderActiveShape}
                     onMouseEnter={(_, i) => setActiveIndex(i)}
@@ -271,7 +272,7 @@ export function DashboardChartsSection({
                     }}
                   />
                 </PieChart>
-                </ResponsiveContainer>
+                </ChartStage>
               </div>
             </div>
 

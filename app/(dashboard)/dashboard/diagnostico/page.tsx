@@ -28,12 +28,13 @@ import {
   PolarGrid,
   PolarAngleAxis,
   PolarRadiusAxis,
-  ResponsiveContainer,
 } from 'recharts'
+import { ChartStage, useChartMotion } from '@/components/clarifi/chart-stage'
 
 const profileDescriptions = BEHAVIORAL_PROFILES
 
 export default function DiagnosisPage() {
+  const chartMotion = useChartMotion()
   const router = useRouter()
   const { user, updateProfile } = useAuthStore()
   const needsMandatoryDiagnostic = useNeedsMandatoryDiagnostic()
@@ -218,7 +219,7 @@ export default function DiagnosisPage() {
             </CardHeader>
             <CardContent>
               <div className="h-[300px]">
-                <ResponsiveContainer width="100%" height="100%">
+                <ChartStage>
                   <RadarChart data={radarData} margin={{ top: 22, right: 16, bottom: 8, left: 16 }}>
                     <PolarGrid className="stroke-border" />
                     <PolarAngleAxis
@@ -239,9 +240,10 @@ export default function DiagnosisPage() {
                       fill="var(--primary)"
                       fillOpacity={0.3}
                       strokeWidth={2}
+                      {...chartMotion(0, 1200)}
                     />
                   </RadarChart>
-                </ResponsiveContainer>
+                </ChartStage>
               </div>
             </CardContent>
           </Card>
