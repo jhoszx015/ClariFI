@@ -43,8 +43,8 @@ export function ChartStage({ children }: { children: ReactElement }) {
     const el = ref.current
     if (!el) return
     if (typeof IntersectionObserver === 'undefined') {
-      setInView(true)
-      return
+      const t = window.setTimeout(() => setInView(true), 0)
+      return () => window.clearTimeout(t)
     }
     const io = new IntersectionObserver(
       (entries) => {
