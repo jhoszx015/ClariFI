@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo } from 'react'
-import { useRouter, usePathname } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { ClariMark } from '@/components/clarifi/wordmark'
 import { useAuthStore } from '@/lib/store/auth-store'
@@ -14,12 +14,13 @@ import {
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
-  SidebarGroup,
-  SidebarGroupLabel,
-  SidebarGroupContent,
   SidebarInset,
-  SidebarTrigger,
 } from '@/components/ui/sidebar'
+import {
+  DashboardRouteEffects,
+  SidebarNavGroups,
+  SidebarToggleButton,
+} from '@/components/clarifi/dashboard-sidebar'
 import { SidebarNavScroll } from '@/components/clarifi/sidebar-nav-scroll'
 import { ScrollAreaHints } from '@/components/clarifi/scroll-area-hints'
 import { useIsMobile } from '@/hooks/use-mobile'
@@ -40,9 +41,10 @@ import { User, LogOut, Bell, ChevronUp, SlidersHorizontal } from 'lucide-react'
 import { Spinner } from '@/components/ui/spinner'
 import { WelcomeOnboarding } from '@/components/clarifi/welcome-onboarding'
 import { ProfileRevealScreen } from '@/components/clarifi/profile-reveal-screen'
-import { AiAssistantProvider, useAiAssistant } from '@/components/clarifi/ai-assistant-context'
+import { AiAssistantProvider } from '@/components/clarifi/ai-assistant-context'
 import { AiAssistantPanel } from '@/components/clarifi/ai-assistant-panel'
-import { visibleSidebarMenu, type SidebarNavItemDef } from '@/lib/nav/dashboard-sidebar-menu'
+import { visibleSidebarMenu } from '@/lib/nav/dashboard-sidebar-menu'
+import { useSidebarPrefs } from '@/lib/nav/sidebar-prefs'
 
 const LOGOUT_HOME_REDIRECT_KEY = 'clarifi-logout-home'
 
@@ -54,44 +56,6 @@ function DashboardShellLoading() {
   )
 }
 
-function navItemIsActive(pathname: string, href: string) {
-  if (href === '/dashboard') {
-    return pathname === '/dashboard' || pathname === '/dashboard/'
-  }
-  return pathname === href || pathname.startsWith(`${href}/`)
-}
-
-function SidebarNavItem({
-  item,
-  pathname,
-}: {
-  item: SidebarNavItemDef
-  pathname: string
-}) {
-  const { setOpen, open } = useAiAssistant()
-
-  if (item.behavior === 'open-ai-assistant') {
-    return (
-      <SidebarMenuItem>
-        <SidebarMenuButton type="button" isActive={open} onClick={() => setOpen(true)}>
-          <item.icon className="h-4 w-4" />
-          <span>{item.title}</span>
-        </SidebarMenuButton>
-      </SidebarMenuItem>
-    )
-  }
-
-  return (
-    <SidebarMenuItem>
-      <SidebarMenuButton asChild isActive={navItemIsActive(pathname, item.href)}>
-        <Link href={item.href}>
-          <item.icon className="h-4 w-4" />
-          <span>{item.title}</span>
-        </Link>
-      </SidebarMenuButton>
-    </SidebarMenuItem>
-  )
-}
 
 export default function DashboardLayout({
   children,
@@ -99,7 +63,6 @@ export default function DashboardLayout({
   children: React.ReactNode
 }) {
   const router = useRouter()
-  const pathname = usePathname()
   const user = useAuthStore((state) => state.user)
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const hasHydrated = useAuthStore((state) => state.hasHydrated)
@@ -123,6 +86,8 @@ export default function DashboardLayout({
   )
   const showWelcome = Boolean(user && user.onboardingCompleted !== true)
   const isMobile = useIsMobile()
+  const { collapsed, setCollapsed } = useSidebarPrefs()
+  const iconMode = collapsed && !isMobile
 
   useEffect(() => {
     if (!hasHydrated || isAuthenticated) return
@@ -203,10 +168,15 @@ export default function DashboardLayout({
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" asChild>
+            <SidebarMenuButton
+              size="lg"
+              asChild
+              tooltip="Painel"
+              className="group-data-[collapsible=icon]:justify-center"
+            >
               <Link href="/dashboard">
                 <ClariMark className="h-7 w-7" />
-                <div className="flex flex-col gap-1 leading-none">
+                <div className="flex flex-col gap-1 leading-none group-data-[collapsible=icon]:sr-only">
                   <span className="font-display text-lg leading-none tracking-[-0.02em]">
                     Clari<span className="italic">FI</span>
                   </span>
@@ -221,22 +191,7 @@ export default function DashboardLayout({
       </SidebarHeader>
 
       <SidebarNavScroll>
-        {menuGroups.map((group) => (
-          <SidebarGroup key={group.id}>
-            <SidebarGroupLabel>
-              <span className="block w-full whitespace-normal text-[13px] leading-tight">
-                {group.title}
-              </span>
-            </SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {group.items.map((item) => (
-                  <SidebarNavItem key={item.href} item={item} pathname={pathname} />
-                ))}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        ))}
+        <SidebarNavGroups groups={menuGroups} />
       </SidebarNavScroll>
 
       <SidebarFooter>
@@ -250,16 +205,18 @@ export default function DashboardLayout({
                     className="h-8 w-8 shrink-0"
                     fallbackClassName="bg-primary/10 text-xs text-primary"
                   />
-                  <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 leading-tight">
+                  <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 leading-tight group-data-[collapsible=icon]:sr-only">
                     <span className="truncate text-sm font-medium">{user.name || 'Usuário'}</span>
                     <span className="truncate text-xs text-muted-foreground">{user.email}</span>
                   </div>
-                  <ChevronUp className="h-4 w-4 shrink-0" />
+                  <ChevronUp className="h-4 w-4 shrink-0 group-data-[collapsible=icon]:hidden" />
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent
-                side="top"
-                className="w-[--radix-popper-anchor-width]"
+                side={iconMode ? 'right' : 'top'}
+                align={iconMode ? 'end' : 'start'}
+                sideOffset={iconMode ? 10 : 4}
+                className="w-(--radix-popper-anchor-width) min-w-56"
               >
                 <DropdownMenuLabel>Minha conta</DropdownMenuLabel>
                 <DropdownMenuSeparator />
@@ -290,13 +247,24 @@ export default function DashboardLayout({
 
   return (
     <AiAssistantProvider>
-    <SidebarProvider className="dashboard-app-shell flex h-svh min-h-0 w-full flex-row gap-3 p-3">
+    <SidebarProvider
+      open={!collapsed}
+      onOpenChange={(open) => setCollapsed(!open)}
+      className="dashboard-app-shell flex h-svh min-h-0 w-full flex-row gap-3 p-3"
+    >
+      <DashboardRouteEffects />
       <Sidebar
         variant="inset"
         collapsible={isMobile ? 'offcanvas' : 'none'}
+        // No computador o menu fica no fluxo da página; recolhido, mostra só os ícones.
+        {...(!isMobile && {
+          'data-state': iconMode ? 'collapsed' : 'expanded',
+          'data-collapsible': iconMode ? 'icon' : '',
+        })}
         className={cn(
           !isMobile &&
-            'h-full min-h-0 shrink-0 overflow-hidden rounded-xl border border-border bg-sidebar shadow-none',
+            'group h-full min-h-0 shrink-0 overflow-hidden rounded-xl border border-border bg-sidebar shadow-none transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none',
+          iconMode && 'w-[calc(var(--sidebar-width-icon)+2px)]',
         )}
         data-tour="sidebar-nav"
       >
@@ -311,7 +279,7 @@ export default function DashboardLayout({
       >
         <header className="relative flex h-14 shrink-0 items-center gap-2 border-b border-border/60 bg-background px-3 sm:gap-4 sm:px-4">
           <span className="dash-scroll-progress" aria-hidden />
-          <SidebarTrigger className="md:hidden" />
+          <SidebarToggleButton />
           <div className="flex-1" />
           <div
             data-tour="header-actions"

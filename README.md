@@ -52,6 +52,8 @@ Sem a chave, o app funciona normalmente e o assistente mostra "em configuração
 
 O menu lateral tem três grupos: **Principal** (Painel, Transações, Orçamento), **Seu dinheiro** (Patrimônio, Cartão de crédito, Metas e, com o modo casal/família ligado, Finanças em conjunto) e **Comportamento** (Diagnóstico, Recomendações). O Assistente de IA fica no botão flutuante; Perfil e Preferências, no menu da conta. Rotas antigas (`/dashboard/contas`, `/investimentos`, `/controle`, `/conexao-bancaria`, `/planejamento`) redirecionam para o lugar novo.
 
+Cada grupo abre e fecha pelo título. No computador, o botão no canto do cabeçalho (ou **Ctrl/⌘ + B**) recolhe o menu só nos ícones, com o nome de cada item ao passar o mouse. As duas escolhas ficam salvas neste navegador (`clarifi-sidebar`). No celular o mesmo botão abre o menu, que se fecha ao escolher uma página.
+
 ## Saldo e patrimônio
 
 Painel e Patrimônio usam a mesma regra (`lib/store/net-worth.ts`):
