@@ -4,19 +4,21 @@ import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
 import { AuthFormShell } from '@/components/auth/auth-form-shell'
 import { getPasswordRequirements, isStrongPassword } from '@/lib/auth/password-rules'
 import { useAuthStore } from '@/lib/store/auth-store'
-import { Loader2, Check, X } from 'lucide-react'
+import { Loader2, Check, X, ArrowRight } from 'lucide-react'
 import {
   SlingshotPasswordField,
   type SlingshotPasswordHandle,
 } from '@/components/auth/slingshot-password-field'
 import { AccountCreatedMark } from '@/components/auth/account-created-mark'
+import { ClariMark } from '@/components/clarifi/wordmark'
+import { playSound } from '@/lib/sound/ui-sounds'
 
 export default function RegisterPage() {
   const router = useRouter()
@@ -68,6 +70,7 @@ export default function RegisterPage() {
 
     if (result.ok) {
       setCreated(true)
+      playSound('success')
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       window.setTimeout(() => router.push('/dashboard'), reduced ? 200 : 1300)
     } else if (result.reason === 'weak_password') {
@@ -83,16 +86,23 @@ export default function RegisterPage() {
     <AuthFormShell>
     <Card className="relative w-full max-w-md overflow-hidden border-border/50 shadow-lg">
       {created ? <AccountCreatedMark /> : null}
-      <CardHeader className="space-y-1 px-6 pb-3 pt-6 text-center">
-        <CardTitle className="text-xl font-bold sm:text-2xl">Crie sua conta</CardTitle>
-        <CardDescription className="text-sm">Comece sua jornada de transformação financeira</CardDescription>
+      <CardHeader className="space-y-3 px-6 pb-3 pt-6">
+        <ClariMark className="h-7 w-7" />
+        <div className="space-y-1.5">
+          <h1 className="font-display text-[2rem] font-normal leading-[1.05] tracking-[-0.02em] text-foreground">
+            Crie sua <em>conta</em>
+          </h1>
+          <p className="text-sm text-muted-foreground">Comece o registro do seu comportamento com dinheiro.</p>
+        </div>
       </CardHeader>
       <form onSubmit={handleSubmit}>
         <CardContent className="space-y-3 px-6">
           {error && <div className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
 
           <div className="space-y-2">
-            <Label htmlFor="name">Nome completo</Label>
+            <Label htmlFor="name" className="font-mono text-[10.5px] font-normal uppercase tracking-[0.12em] text-muted-foreground">
+              Nome completo
+            </Label>
             <Input
               id="name"
               type="text"
@@ -105,7 +115,9 @@ export default function RegisterPage() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="email">E-mail</Label>
+            <Label htmlFor="email" className="font-mono text-[10.5px] font-normal uppercase tracking-[0.12em] text-muted-foreground">
+              E-mail
+            </Label>
             <Input
               id="email"
               type="email"
@@ -118,7 +130,9 @@ export default function RegisterPage() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="password">Senha</Label>
+            <Label htmlFor="password" className="font-mono text-[10.5px] font-normal uppercase tracking-[0.12em] text-muted-foreground">
+              Senha
+            </Label>
             <SlingshotPasswordField
               ref={passwordRef}
               id="password"
@@ -130,7 +144,9 @@ export default function RegisterPage() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="confirmPassword">Confirme a senha</Label>
+            <Label htmlFor="confirmPassword" className="font-mono text-[10.5px] font-normal uppercase tracking-[0.12em] text-muted-foreground">
+              Confirme a senha
+            </Label>
             <Input
               id="confirmPassword"
               type="password"
@@ -162,7 +178,10 @@ export default function RegisterPage() {
               id="terms"
               className="mt-0.5 shrink-0"
               checked={acceptTerms}
-              onCheckedChange={(checked) => setAcceptTerms(checked as boolean)}
+              onCheckedChange={(checked) => {
+                setAcceptTerms(checked as boolean)
+                playSound('tick')
+              }}
             />
             <Label
               htmlFor="terms"
@@ -182,21 +201,28 @@ export default function RegisterPage() {
           </div>
         </CardContent>
         <CardFooter className="flex flex-col gap-3 border-t border-border/50 px-6 pb-6 pt-4">
-          <Button type="submit" className="w-full" disabled={isLoading || created}>
+          <Button
+            type="submit"
+            className="group h-11 w-full justify-between rounded-[4px] px-4 font-mono text-xs uppercase tracking-[0.12em]"
+            disabled={isLoading || created}
+          >
             {created ? (
               'Conta criada'
             ) : isLoading ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Criando conta...
+                Criando conta
+                <Loader2 className="h-4 w-4 animate-spin" />
               </>
             ) : (
-              'Criar conta'
+              <>
+                Criar conta
+                <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+              </>
             )}
           </Button>
           <p className="text-center text-sm text-muted-foreground">
             Já tem uma conta?{' '}
-            <Link href="/login" className="font-medium text-primary hover:underline">
+            <Link href="/login" className="font-medium text-ink underline-offset-4 hover:underline">
               Entrar
             </Link>
           </p>

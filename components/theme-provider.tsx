@@ -12,6 +12,7 @@ import {
   captureScrollPositions,
   restoreScrollPositionsSoon,
 } from '@/lib/theme/preserve-scroll'
+import { playSound } from '@/lib/sound/ui-sounds'
 
 /** Ponto (em px da janela) de onde o novo tema se abre em círculo. */
 export type ThemeOrigin = { x: number; y: number }
@@ -74,6 +75,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
     const wasDark = document.documentElement.classList.contains('dark')
     const willBeDark = next === 'dark' || (next === 'system' && getSystemTheme() === 'dark')
+    if (origin && wasDark !== willBeDark) playSound('theme')
     const doc = document as Document & {
       startViewTransition?: (cb: () => void) => { ready: Promise<void> }
     }

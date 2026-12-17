@@ -36,7 +36,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Badge } from '@/components/ui/badge'
 import { ThemeSwitcher } from '@/components/theme-switcher'
-import { User, LogOut, Bell, ChevronUp } from 'lucide-react'
+import { User, LogOut, Bell, ChevronUp, SlidersHorizontal } from 'lucide-react'
 import { Spinner } from '@/components/ui/spinner'
 import { WelcomeOnboarding } from '@/components/clarifi/welcome-onboarding'
 import { ProfileRevealScreen } from '@/components/clarifi/profile-reveal-screen'
@@ -275,6 +275,12 @@ export default function DashboardLayout({
                   <Link href="/dashboard/perfil">
                     <User className="mr-2 h-4 w-4" />
                     Perfil
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/dashboard/perfil#preferencias">
+                    <SlidersHorizontal className="mr-2 h-4 w-4" />
+                    Preferências
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />

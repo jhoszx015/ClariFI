@@ -8,6 +8,7 @@ import { ArrowLeft, Camera, Mail, User, Trash2, Palette } from 'lucide-react'
 import { EditProfileAvatarDialog } from '@/components/profile/edit-profile-avatar-dialog'
 import { UserAvatar } from '@/components/profile/user-avatar'
 import { ThemeSwitcher } from '@/components/theme-switcher'
+import { SoundPreference } from '@/components/clarifi/sound-preference'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -41,6 +42,15 @@ export default function PerfilPage() {
     setEditName(user?.name ?? '')
     setEditEmail(user?.email ?? '')
   }
+
+  // Link "Preferências" (menu da conta) chega com #preferencias: rola até o cartão.
+  useEffect(() => {
+    if (window.location.hash !== '#preferencias') return
+    const t = window.setTimeout(() => {
+      document.getElementById('preferencias')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 150)
+    return () => window.clearTimeout(t)
+  }, [])
 
   useEffect(() => {
     if (!closeOpen) return
@@ -151,19 +161,25 @@ export default function PerfilPage() {
 
       <EditProfileAvatarDialog open={avatarDialogOpen} onOpenChange={setAvatarDialogOpen} />
 
-      <Card className="border-border/60 shadow-sm">
+      <Card id="preferencias" className="scroll-mt-20 border-border/60 shadow-sm">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
             <Palette className="h-5 w-5 text-primary" />
-            Aparência
+            Preferências
           </CardTitle>
-          <CardDescription>
-            Escolha tema claro, escuro ou o mesmo do sistema. A preferência fica salva neste aparelho.
-          </CardDescription>
+          <CardDescription>Aparência e sons. As escolhas ficam salvas neste aparelho.</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-muted-foreground">Ajuste rápido sem sair do perfil.</p>
-          <ThemeSwitcher />
+        <CardContent className="divide-y divide-border/60">
+          <div className="flex flex-col gap-4 pb-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-medium text-foreground">Tema</p>
+              <p className="text-xs text-muted-foreground">Claro, escuro ou o mesmo do sistema.</p>
+            </div>
+            <ThemeSwitcher />
+          </div>
+          <div className="pt-4">
+            <SoundPreference />
+          </div>
         </CardContent>
       </Card>
 

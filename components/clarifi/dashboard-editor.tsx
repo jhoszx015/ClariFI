@@ -21,6 +21,7 @@ import {
   type DashboardLayout,
 } from '@/lib/dashboard/dashboard-layout'
 import { cn } from '@/lib/utils'
+import { playSound } from '@/lib/sound/ui-sounds'
 
 /**
  * Edição do painel no próprio painel: cada bloco ganha uma moldura de registro com alça
@@ -62,6 +63,7 @@ export function DashboardGrid({ layout, editing, blocks, onChange }: GridProps) 
         if (x > r.left + insetX && x < r.right - insetX && y > r.top + insetY && y < r.bottom - insetY) {
           if (lastTarget.current !== other) {
             lastTarget.current = other
+            playSound('tick')
             onChange(moveDashboardBlockTo(layoutRef.current, id, other))
           }
           return
@@ -76,8 +78,15 @@ export function DashboardGrid({ layout, editing, blocks, onChange }: GridProps) 
     const before = layoutRef.current
     if (visibleDashboardBlocks(before).length <= 1) return
     onChange(setDashboardBlockHidden(before, id, true))
+    playSound('pop')
     toast(`${DASHBOARD_BLOCK_META[id].label} foi para a bandeja`, {
-      action: { label: 'Desfazer', onClick: () => onChange(before) },
+      action: {
+        label: 'Desfazer',
+        onClick: () => {
+          onChange(before)
+          playSound('unpop')
+        },
+      },
     })
   }
 
@@ -85,6 +94,7 @@ export function DashboardGrid({ layout, editing, blocks, onChange }: GridProps) 
     const next = moveDashboardBlock(layoutRef.current, id, dir)
     if (next === layoutRef.current) return
     onChange(next)
+    playSound('tick')
     const pos = visibleDashboardBlocks(next).indexOf(id) + 1
     setAnnounce(`${DASHBOARD_BLOCK_META[id].label}: posição ${pos} de ${visible.length}`)
   }
@@ -111,7 +121,10 @@ export function DashboardGrid({ layout, editing, blocks, onChange }: GridProps) 
               lastTarget.current = null
             }}
             onHide={() => hide(id)}
-            onToggleSize={() => onChange(toggleDashboardBlockSize(layoutRef.current, id))}
+            onToggleSize={() => {
+              onChange(toggleDashboardBlockSize(layoutRef.current, id))
+              playSound('tick')
+            }}
             onMoveKey={(dir) => moveByKey(id, dir)}
           >
             {blocks[id]}
@@ -178,13 +191,17 @@ function EditableCell({
       dragSnapToOrigin
       dragElastic={0.08}
       dragMomentum={false}
-      onDragStart={() => setDragging(true)}
+      onDragStart={() => {
+        setDragging(true)
+        playSound('pick')
+      }}
       onDrag={(e) => {
         const p = e as PointerEvent
         onDragMove(id, p.clientX, p.clientY)
       }}
       onDragEnd={() => {
         setDragging(false)
+        playSound('drop')
         onDragEnd()
       }}
       className={cn('relative min-w-0', span === 2 ? 'lg:col-span-2' : 'lg:col-span-1', dragging && 'z-30')}
@@ -317,7 +334,10 @@ function HiddenTray({ layout, onChange }: { layout: DashboardLayout; onChange: (
               >
                 <button
                   type="button"
-                  onClick={() => onChange(setDashboardBlockHidden(layout, id, false))}
+                  onClick={() => {
+                    onChange(setDashboardBlockHidden(layout, id, false))
+                    playSound('unpop')
+                  }}
                   className="group flex items-center gap-2 rounded-[4px] border border-foreground/15 bg-card px-3 py-2 text-left outline-none transition-colors hover:border-ink/50 focus-visible:ring-2 focus-visible:ring-ink/50"
                 >
                   <Plus className="h-3.5 w-3.5 text-ink transition-transform duration-200 group-hover:rotate-90" aria-hidden />
@@ -377,7 +397,10 @@ export function DashboardEditBar({ layout, onChange, onReset, onDone }: BarProps
             <button
               key={p.id}
               type="button"
-              onClick={() => onChange(applyDashboardPreset(p.id))}
+              onClick={() => {
+                onChange(applyDashboardPreset(p.id))
+                playSound('tick')
+              }}
               aria-pressed={activePreset === p.id}
               title={p.description}
               className={cn(

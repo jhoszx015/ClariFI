@@ -6,7 +6,6 @@ import { usePathname, useRouter } from 'next/navigation'
 import {
   ArrowRight,
   ArrowUpRight,
-  ChevronDown,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -435,57 +434,66 @@ export function LandingHeader() {
               aria-label="Carregando sessão"
             />
           ) : showAccountMenu && sessionUser ? (
-            <div className="hidden sm:block">
+            /* Quem já entrou: a ação principal é voltar ao painel; a conta vira só o avatar. */
+            <div className="hidden sm:flex sm:items-center sm:gap-2.5">
+              <Link
+                href="/dashboard"
+                className="group inline-flex h-9 items-center gap-1.5 rounded-[3px] bg-foreground px-4 font-mono text-[11.5px] uppercase tracking-[0.12em] text-background transition-colors hover:bg-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                Abrir painel
+                <ArrowUpRight
+                  className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                  aria-hidden
+                />
+              </Link>
               <DropdownMenu modal={false}>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="h-10 max-w-[min(100vw-12rem,16rem)] gap-2 rounded-lg border-border/60 px-2 font-normal lg:h-9 lg:max-w-[18rem] lg:pl-2 lg:pr-2.5"
-                    >
-                      <UserAvatar
-                        user={sessionUser}
-                        className="h-8 w-8 lg:h-7 lg:w-7"
-                        fallbackClassName="bg-primary/10 text-xs font-medium text-primary"
-                      />
-                      <span className="min-w-0 flex-1 truncate text-left leading-tight text-foreground lg:text-sm">
-                        {sessionUser.name?.trim() || 'Minha conta'}
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className="relative grid h-9 w-9 place-items-center rounded-full outline-none ring-offset-2 ring-offset-background transition-shadow hover:ring-1 hover:ring-foreground/30 focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:ring-1 data-[state=open]:ring-ink"
+                    aria-label={`Conta de ${sessionUser.name?.trim() || 'usuário'}`}
+                  >
+                    <UserAvatar
+                      user={sessionUser}
+                      className="h-9 w-9"
+                      fallbackClassName="bg-ink/10 text-[11px] font-medium text-ink"
+                    />
+                    <span
+                      className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-background bg-success"
+                      aria-hidden
+                    />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-60 p-1.5" sideOffset={8}>
+                  <DropdownMenuLabel className="px-2 py-2 font-normal">
+                    <span className="block truncate text-sm font-medium text-foreground">
+                      {sessionUser.name?.trim() || 'Usuário'}
+                    </span>
+                    {sessionUser.email ? (
+                      <span className="block truncate font-mono text-[11px] text-muted-foreground">
+                        {sessionUser.email}
                       </span>
-                      <ChevronDown className="h-4 w-4 shrink-0 opacity-60" aria-hidden />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-56" sideOffset={6}>
-                    <DropdownMenuLabel className="truncate font-normal">
-                      <span className="text-sm font-medium text-foreground">
-                        {sessionUser.name?.trim() || 'Usuário'}
-                      </span>
-                    </DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem asChild>
-                      <Link href="/dashboard" className="cursor-pointer">
-                        <LayoutDashboard className="h-4 w-4" />
-                        Ir para o painel
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link href="/dashboard/perfil" className="cursor-pointer">
-                        <User className="h-4 w-4" />
-                        Perfil
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link href="/dashboard/controle" className="cursor-pointer">
-                        <Settings className="h-4 w-4" />
-                        Configurações
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem variant="destructive" onClick={handleLogout}>
-                      <LogOut className="h-4 w-4" />
-                      Sair
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
+                    ) : null}
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link href="/dashboard/perfil" className="cursor-pointer">
+                      <User className="h-4 w-4" />
+                      Perfil
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/dashboard/perfil#preferencias" className="cursor-pointer">
+                      <Settings className="h-4 w-4" />
+                      Preferências
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-muted-foreground">
+                    <LogOut className="h-4 w-4" />
+                    Sair desta conta
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
               </DropdownMenu>
             </div>
           ) : (
@@ -545,7 +553,7 @@ export function LandingHeader() {
                     <Link href="/dashboard" onClick={() => setOpen(false)}>
                       <Button variant="default" className="w-full gap-2 justify-start">
                         <LayoutDashboard className="h-4 w-4" />
-                        Ir para o painel
+                        Abrir painel
                       </Button>
                     </Link>
                     <Link href="/dashboard/perfil" onClick={() => setOpen(false)}>
@@ -554,15 +562,15 @@ export function LandingHeader() {
                         Perfil
                       </Button>
                     </Link>
-                    <Link href="/dashboard/controle" onClick={() => setOpen(false)}>
+                    <Link href="/dashboard/perfil#preferencias" onClick={() => setOpen(false)}>
                       <Button variant="outline" className="w-full gap-2 justify-start">
                         <Settings className="h-4 w-4" />
-                        Configurações
+                        Preferências
                       </Button>
                     </Link>
-                    <Button variant="destructive" className="w-full gap-2" type="button" onClick={handleLogout}>
+                    <Button variant="ghost" className="w-full gap-2 text-muted-foreground" type="button" onClick={handleLogout}>
                       <LogOut className="h-4 w-4" />
-                      Sair
+                      Sair desta conta
                     </Button>
                   </>
                 ) : (

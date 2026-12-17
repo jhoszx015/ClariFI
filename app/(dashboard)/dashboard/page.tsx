@@ -12,12 +12,9 @@ import { useFinanceStore } from '@/lib/store/finance-store'
 import { useCoachRecommendations } from '@/lib/analytics/use-coach-recommendations'
 import { useAuthStore } from '@/lib/store/auth-store'
 import { categoryConfig } from '@/lib/data/app-config'
-import { cn } from '@/lib/utils'
 import {
-  Wallet,
   TrendingUp,
   TrendingDown,
-  PiggyBank,
   ArrowRight,
   Target,
   Sparkles,
@@ -28,6 +25,8 @@ import {
   LayoutGrid,
 } from 'lucide-react'
 import { DashboardChartsSection } from '@/components/clarifi/dashboard-charts-section'
+import { MonthOverview } from '@/components/clarifi/month-overview'
+import { monthDelta, monthSeries } from '@/lib/dashboard/month-series'
 import { DashboardEditBar, DashboardGrid } from '@/components/clarifi/dashboard-editor'
 import {
   defaultDashboardLayout,
@@ -35,6 +34,7 @@ import {
   type DashboardLayout,
 } from '@/lib/dashboard/dashboard-layout'
 import { selectDashboardLayout, useDashboardLayoutStore } from '@/lib/store/dashboard-layout-store'
+import { playSound } from '@/lib/sound/ui-sounds'
 
 /** Durante o tour guiado o painel mostra o layout padrão, para todos os passos acharem seu bloco. */
 function subscribeTour(onChange: () => void) {
@@ -117,31 +117,29 @@ export default function DashboardPage() {
       ? Math.min(100, (dashboardSummary.monthlyExpenses / dashboardSummary.monthlyIncome) * 100)
       : 0
 
-  const patrimonyDeltaPct = useMemo(() => {
-    const ev = dashboardSummary.patrimonyEvolution ?? []
-    if (ev.length < 2) return null
-    const last = ev[ev.length - 1]
-    const prev = ev[ev.length - 2]
-    if (prev === 0) return null
-    return ((last - prev) / Math.abs(prev)) * 100
-  }, [dashboardSummary.patrimonyEvolution])
+  const monthPoints = useMemo(
+    () => monthSeries(transactions, dashboardSummary.patrimonyEvolution),
+    [transactions, dashboardSummary.patrimonyEvolution],
+  )
 
-  const expenseCategoriesCount = useMemo(() => {
+  // Frase de abertura feita só com o que os dados dizem (nada de estimativa).
+  const greeting = useMemo(() => {
     const now = new Date()
-    const cats = new Set(
-      transactions
-        .filter((t) => {
-          const d = new Date(t.date)
-          return (
-            t.type === 'expense' &&
-            d.getFullYear() === now.getFullYear() &&
-            d.getMonth() === now.getMonth()
-          )
-        })
-        .map((t) => t.category),
-    )
-    return cats.size
-  }, [transactions])
+    const h = now.getHours()
+    const hello = h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'
+    const date = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(now)
+    const parts: string[] = []
+    const exp = monthDelta(monthPoints, 'expenses')
+    const prev = monthPoints.length >= 2 ? monthPoints[monthPoints.length - 2].label : ''
+    if (exp !== null && Math.abs(exp) >= 0.5) {
+      const v = Math.abs(exp).toFixed(1).replace('.', ',')
+      parts.push(`Despesas ${v}% ${exp < 0 ? 'abaixo' : 'acima'} de ${prev}`)
+    }
+    const n = unreadAlerts.length
+    parts.push(n === 0 ? 'nenhum sinal novo para revisar' : `${n} ${n === 1 ? 'sinal novo' : 'sinais novos'} para revisar`)
+    const sentence = parts.join(' · ')
+    return { hello, date, sentence: sentence.charAt(0).toUpperCase() + sentence.slice(1) + '.' }
+  }, [monthPoints, unreadAlerts.length])
 
   const { categoryChartData, categoryChartInsights } = useMemo(() => {
     const now = new Date()
@@ -264,70 +262,26 @@ export default function DashboardPage() {
       <DashboardQuickActions />
     ),
     'summary': (
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4" data-tour="dashboard-summary">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Patrimônio total</CardTitle>
-            <Wallet className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(dashboardSummary.totalBalance)}</div>
-            {patrimonyDeltaPct !== null && (
-              <p
-                className={cn(
-                  'mt-1 text-xs',
-                  patrimonyDeltaPct >= 0 ? 'text-primary' : 'text-destructive',
-                )}
-              >
-                {patrimonyDeltaPct >= 0 ? '+' : ''}
-                {patrimonyDeltaPct.toFixed(1)}% desde o mês passado
-              </p>
-            )}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Receitas do mês</CardTitle>
-            <TrendingUp className="h-4 w-4 text-primary" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-primary">{formatCurrency(dashboardSummary.monthlyIncome)}</div>
-            <p className="text-xs text-muted-foreground">Salário + renda extra</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Despesas do mês</CardTitle>
-            <TrendingDown className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-foreground">{formatCurrency(dashboardSummary.monthlyExpenses)}</div>
-            <p className="text-xs text-muted-foreground">
-              Em {expenseCategoriesCount} {expenseCategoriesCount === 1 ? 'categoria' : 'categorias'}
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Economia</CardTitle>
-            <PiggyBank className="h-4 w-4 text-success" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-success">{formatCurrency(dashboardSummary.monthlySavings)}</div>
-            <p className="text-xs text-muted-foreground">{dashboardSummary.savingsRate.toFixed(1)}% da renda</p>
-          </CardContent>
-        </Card>
-      </div>
+      <MonthOverview
+        points={monthPoints}
+        current={{
+          patrimony: dashboardSummary.totalBalance,
+          income: dashboardSummary.monthlyIncome,
+          expenses: dashboardSummary.monthlyExpenses,
+          savings: dashboardSummary.monthlySavings,
+        }}
+        savingsRate={dashboardSummary.savingsRate}
+      />
     ),
     'insights': (
       <Card className={insights.riskNegative ? 'border-destructive/40 bg-destructive/5' : 'border-border/60'} data-tour="dashboard-insights">
         <CardHeader>
-          <CardTitle>Visão geral objetiva do mês</CardTitle>
+          <CardTitle className="font-display text-xl font-normal tracking-[-0.01em]">Visão geral objetiva do mês</CardTitle>
           <CardDescription>Insights essenciais para decisão rápida</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-3">
           <div className="rounded-lg border border-border/50 bg-background p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Previsão de saldo</p>
+            <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">Previsão de saldo</p>
             <p className={`mt-2 text-2xl font-bold ${insights.riskNegative ? 'text-destructive' : 'text-primary'}`}>
               {formatCurrency(insights.forecastEndBalance)}
             </p>
@@ -335,14 +289,14 @@ export default function DashboardPage() {
           </div>
 
           <div className="rounded-lg border border-border/50 bg-background p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Pressão no orçamento</p>
+            <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">Pressão no orçamento</p>
             <p className="mt-2 text-2xl font-bold">{spendingPressurePct.toFixed(0)}%</p>
             <Progress value={spendingPressurePct} className="mt-2 h-1.5" />
             <p className="mt-1 text-xs text-muted-foreground">Percentual da renda já comprometido por despesas</p>
           </div>
 
           <div className="rounded-lg border border-border/50 bg-background p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Mensagens automáticas</p>
+            <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">Mensagens automáticas</p>
             <div className="mt-2 space-y-2">
               {insights.messages.slice(0, 3).map((m, idx) => (
                 <div
@@ -374,7 +328,7 @@ export default function DashboardPage() {
       <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
-              <CardTitle>Metas</CardTitle>
+              <CardTitle className="font-display text-xl font-normal tracking-[-0.01em]">Metas</CardTitle>
               <CardDescription>Progresso das suas metas</CardDescription>
             </div>
             <Link href="/dashboard/metas">
@@ -411,7 +365,7 @@ export default function DashboardPage() {
       <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
-              <CardTitle>Transações recentes</CardTitle>
+              <CardTitle className="font-display text-xl font-normal tracking-[-0.01em]">Transações recentes</CardTitle>
               <CardDescription>Suas últimas movimentações</CardDescription>
             </div>
             <Link href="/dashboard/transacoes">
@@ -476,7 +430,7 @@ export default function DashboardPage() {
     'alerts': (
       <Card>
           <CardHeader>
-            <CardTitle>Alertas</CardTitle>
+            <CardTitle className="font-display text-xl font-normal tracking-[-0.01em]">Alertas</CardTitle>
             <CardDescription>Entradas e saídas registradas recentemente</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -509,7 +463,7 @@ export default function DashboardPage() {
           <CardHeader>
             <div className="flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-primary" />
-              <CardTitle>Coach Financeiro</CardTitle>
+              <CardTitle className="font-display text-xl font-normal tracking-[-0.01em]">Coach Financeiro</CardTitle>
             </div>
             <CardDescription>Recomendações personalizadas para você</CardDescription>
           </CardHeader>
@@ -549,19 +503,21 @@ export default function DashboardPage() {
     <div className={editing ? 'space-y-7 pb-20' : 'space-y-7'}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-1.5" data-tour="dashboard-greeting">
+          <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">{greeting.date}</p>
           <h1 className="font-display tracking-[-0.015em] text-3xl font-normal leading-tight text-foreground md:text-4xl">
-            Olá, {firstName}!
+            {greeting.hello}, <em>{firstName}</em>
           </h1>
-          <p className="text-sm leading-snug text-muted-foreground md:text-base">
-            Aqui está o essencial para decidir seu próximo passo hoje.
-          </p>
+          <p className="text-sm leading-snug text-muted-foreground md:text-base">{greeting.sentence}</p>
         </div>
         <Button
           type="button"
           variant={editing ? 'default' : 'outline'}
           size="sm"
           className="gap-2 self-start sm:self-auto"
-          onClick={() => setEditing((v) => !v)}
+          onClick={() => {
+            setEditing((v) => !v)
+            playSound('tick')
+          }}
           aria-pressed={editing}
           disabled={!userId || tourActive}
         >

@@ -5,6 +5,7 @@ import { Eye, EyeOff } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { getPasswordRequirements } from '@/lib/auth/password-rules'
 import { cn } from '@/lib/utils'
+import { playSound } from '@/lib/sound/ui-sounds'
 
 /**
  * Campo de senha "estilingue": a linha de base do campo é o traço do registrador.
@@ -16,6 +17,8 @@ import { cn } from '@/lib/utils'
 export type SlingshotPasswordHandle = {
   /** Arremessa a senha atual para fora e resolve quando o campo estiver vazio. */
   fling: () => Promise<void>
+  /** Senha recusada no login: os pontos caem até o fim do cartão, quicam e somem. */
+  fall: () => Promise<void>
 }
 
 type Props = {
@@ -24,6 +27,9 @@ type Props = {
   onChange: (value: string) => void
   disabled?: boolean
   placeholder?: string
+  /** Mostra a linha de força e a dica (cadastro). No login fica desligado. */
+  meter?: boolean
+  autoComplete?: string
   ref?: Ref<SlingshotPasswordHandle>
 }
 
@@ -50,16 +56,53 @@ const SAG = [0, 7, 3.5, 0] as const
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-export function SlingshotPasswordField({ id, value, onChange, disabled, placeholder, ref }: Props) {
+export function SlingshotPasswordField({
+  id,
+  value,
+  onChange,
+  disabled,
+  placeholder,
+  meter = true,
+  autoComplete = 'new-password',
+  ref,
+}: Props) {
+  const [failed, setFailed] = useState(false)
   const [show, setShow] = useState(false)
   const [flinging, setFlinging] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const pathRef = useRef<SVGPathElement>(null)
 
   const strength = passwordStrength(value)
-  const restingSag = SAG[strength.level]
-  const tone =
-    strength.level === 3 ? 'success' : strength.level === 2 ? 'warning' : strength.level === 1 ? 'signal' : 'idle'
+  const restingSag = meter ? SAG[strength.level] : 0
+  const tone = !meter
+    ? failed
+      ? 'signal'
+      : 'idle'
+    : strength.level === 3
+      ? 'success'
+      : strength.level === 2
+        ? 'warning'
+        : strength.level === 1
+          ? 'signal'
+          : 'idle'
+
+  /** Cria os pontos numa camada fixa por cima de tudo, alinhados ao texto do campo. */
+  const spawnDots = (input: HTMLInputElement, color: string) => {
+    const rect = input.getBoundingClientRect()
+    const count = Math.min(value.length, 28)
+    const step = Math.min(10, (rect.width - 56) / count)
+    const layer = document.createElement('div')
+    layer.setAttribute('aria-hidden', 'true')
+    layer.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:400'
+    const dots = Array.from({ length: count }, (_, i) => {
+      const d = document.createElement('span')
+      d.style.cssText = `position:fixed;left:${rect.left + 13 + i * step}px;top:${rect.top + rect.height / 2 - 3}px;width:6px;height:6px;border-radius:999px;background:${color}`
+      layer.appendChild(d)
+      return d
+    })
+    document.body.appendChild(layer)
+    return { layer, dots, rect }
+  }
 
   const setSag = (sag: number) => {
     pathRef.current?.setAttribute('d', `M0 2 Q 50 ${2 + sag * 2} 100 2`)
@@ -122,6 +165,7 @@ export function SlingshotPasswordField({ id, value, onChange, disabled, placehol
           }
           requestAnimationFrame(spring)
 
+          playSound('whoosh')
           const flights = dots.map((d, i) => {
             const u = count > 1 ? i / (count - 1) : 0.5
             const from = d.style.transform || 'translateY(0px)'
@@ -149,6 +193,52 @@ export function SlingshotPasswordField({ id, value, onChange, disabled, placehol
         }
         requestAnimationFrame(pull)
       }),
+
+    fall: () =>
+      new Promise<void>((resolve) => {
+        const input = inputRef.current
+        setFailed(true)
+        window.setTimeout(() => setFailed(false), 1600)
+        playSound('error')
+        if (!input || !value || prefersReducedMotion()) {
+          onChange('')
+          resolve()
+          return
+        }
+        setFlinging(true)
+        const color = getComputedStyle(document.documentElement).getPropertyValue('--signal').trim()
+        const { layer, dots, rect } = spawnDots(input, color)
+        // O "chão" é o fim do cartão do formulário (ou um pouco abaixo do campo).
+        const card = input.closest('[data-slot="card"]')
+        const floor = (card ? card.getBoundingClientRect().bottom - 14 : rect.bottom + 160) - (rect.top + rect.height / 2)
+        onChange('')
+        const falls = dots.map((d, i) => {
+          const drift = (Math.random() - 0.5) * 70
+          const delay = i * 28 + Math.random() * 60
+          const bounce = 18 + Math.random() * 22
+          // Som de cada ponto batendo no chão, com o atraso da queda.
+          window.setTimeout(() => playSound('thud'), delay + 430)
+          return d.animate(
+            [
+              { transform: 'translate(0,0)', opacity: 1, easing: 'cubic-bezier(0.55, 0, 1, 0.45)' },
+              { transform: `translate(${drift * 0.6}px, ${floor}px)`, offset: 0.42, easing: 'cubic-bezier(0, 0.55, 0.45, 1)' },
+              { transform: `translate(${drift * 0.85}px, ${floor - bounce}px)`, offset: 0.58, easing: 'cubic-bezier(0.55, 0, 1, 0.45)' },
+              { transform: `translate(${drift}px, ${floor}px) scaleY(0.7)`, offset: 0.72 },
+              { transform: `translate(${drift}px, ${floor}px)`, opacity: 1, offset: 0.86 },
+              { transform: `translate(${drift}px, ${floor}px)`, opacity: 0 },
+            ],
+            { duration: 1150, delay, fill: 'forwards' },
+          ).finished
+        })
+        Promise.all(falls)
+          .catch(() => {})
+          .finally(() => {
+            layer.remove()
+            setFlinging(false)
+            inputRef.current?.focus()
+            resolve()
+          })
+      }),
   }))
 
   return (
@@ -162,11 +252,13 @@ export function SlingshotPasswordField({ id, value, onChange, disabled, placehol
           value={value}
           onChange={(e) => onChange(e.target.value)}
           disabled={disabled}
-          autoComplete="new-password"
-          aria-describedby={`${id}-strength`}
+          autoComplete={autoComplete}
+          aria-describedby={meter ? `${id}-strength` : undefined}
+          aria-invalid={failed || undefined}
           className={cn(
             'pr-11 transition-[border-color,box-shadow] duration-300',
             flinging && 'text-transparent',
+            failed && 'password-shake border-signal/60',
             tone === 'success' && 'border-success/60 focus-visible:ring-success/25',
             tone === 'signal' && 'border-signal/45',
           )}
@@ -174,7 +266,10 @@ export function SlingshotPasswordField({ id, value, onChange, disabled, placehol
         <button
           type="button"
           className="absolute right-0 top-0 flex h-full w-10 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
-          onClick={() => setShow((s) => !s)}
+          onClick={() => {
+            setShow((s) => !s)
+            playSound('tick')
+          }}
           aria-label={show ? 'Ocultar senha' : 'Mostrar senha'}
         >
           {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -203,6 +298,7 @@ export function SlingshotPasswordField({ id, value, onChange, disabled, placehol
           />
         </svg>
       </div>
+      {meter ? (
       <p
         id={`${id}-strength`}
         aria-live="polite"
@@ -222,6 +318,7 @@ export function SlingshotPasswordField({ id, value, onChange, disabled, placehol
         ) : null}
         <span className="text-muted-foreground">{strength.hint}</span>
       </p>
+      ) : null}
     </div>
   )
 }

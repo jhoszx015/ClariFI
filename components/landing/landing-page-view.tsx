@@ -9,12 +9,18 @@ import { IntroSplash } from '@/components/landing/intro-splash'
 import { RecorderTrace } from '@/components/landing/recorder-trace'
 import { PenCursor } from '@/components/landing/pen-cursor'
 import { Wordmark } from '@/components/clarifi/wordmark'
+import { useAuthStore } from '@/lib/store/auth-store'
 import {
   handleLandingHashLink,
   scrollToLandingSection,
 } from '@/components/landing/use-landing-scroll-spy'
 
 const INTRO_SESSION_KEY = 'clarifi.landingIntroDone'
+
+/** Quem já entrou vê o caminho de volta ao painel em vez de "criar conta". */
+function useSignedIn() {
+  return useAuthStore((s) => s.hasHydrated && s.isAuthenticated && !!s.user)
+}
 
 /** Rótulo de medida: mono, caixa alta, espaçado (linguagem de instrumento). */
 const label = 'font-mono text-[11px] uppercase tracking-[0.14em]'
@@ -142,6 +148,7 @@ export function LandingPageView() {
 }
 
 function Hero({ play }: { play: boolean }) {
+  const signedIn = useSignedIn()
   return (
     <section className="relative flex min-h-[calc(100svh-4rem)] flex-col overflow-x-clip">
       <div className="mx-auto flex w-full max-w-[90rem] flex-1 flex-col px-5 sm:px-8 lg:px-12">
@@ -158,10 +165,10 @@ function Hero({ play }: { play: boolean }) {
             </p>
             <div className="flex shrink-0 flex-wrap items-center gap-3">
               <Link
-                href="/cadastro"
+                href={signedIn ? '/dashboard' : '/cadastro'}
                 className="group inline-flex h-11 items-center gap-2 rounded-[3px] bg-foreground px-5 font-mono text-[12px] uppercase tracking-[0.12em] text-background transition-colors hover:bg-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
-                Começar agora
+                {signedIn ? 'Abrir meu painel' : 'Começar agora'}
                 <ArrowUpRight
                   className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
                   aria-hidden
@@ -332,6 +339,7 @@ function HowItWorks() {
 }
 
 function Verdict() {
+  const signedIn = useSignedIn()
   return (
     <section id="diagnostico" className="scroll-sheet scroll-mt-16 border-t border-foreground/15 bg-foreground text-background">
       <div className="mx-auto grid max-w-[90rem] gap-12 px-5 py-20 sm:px-8 md:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] md:items-end md:py-28 lg:px-12">
@@ -340,23 +348,24 @@ function Verdict() {
             Qual é o seu <span className="italic">padrão</span>?
           </h2>
           <p className="mt-6 max-w-[50ch] text-[17px] leading-relaxed text-background/70">
-            Crie a conta e faça o diagnóstico comportamental. Ele leva poucos minutos e define a linha de base
-            de tudo o que o ClariFI registra depois.
+            {signedIn
+              ? 'Faça ou refaça o diagnóstico comportamental. Ele leva poucos minutos e atualiza a linha de base de tudo o que o ClariFI registra.'
+              : 'Crie a conta e faça o diagnóstico comportamental. Ele leva poucos minutos e define a linha de base de tudo o que o ClariFI registra depois.'}
           </p>
         </div>
         <div className="flex flex-col gap-4">
           <Link
-            href="/cadastro"
+            href={signedIn ? '/dashboard/diagnostico' : '/cadastro'}
             className="group inline-flex h-14 items-center justify-between gap-4 rounded-[3px] bg-background px-6 font-mono text-[12px] uppercase tracking-[0.14em] text-foreground transition-colors hover:bg-[color-mix(in_oklch,var(--background)_88%,var(--ink))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-background"
           >
             Fazer o diagnóstico
             <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" aria-hidden />
           </Link>
           <Link
-            href="/login"
+            href={signedIn ? '/dashboard' : '/login'}
             className={`${label} inline-flex h-10 items-center text-background/70 underline decoration-background/30 underline-offset-[6px] transition-colors hover:text-background`}
           >
-            Já tenho conta · Entrar
+            {signedIn ? 'Ir para o painel' : 'Já tenho conta · Entrar'}
           </Link>
           <p className={`${label} mt-4 border-t border-background/20 pt-4 leading-relaxed text-background/55`}>
             Projeto acadêmico · seus dados ficam no seu navegador
@@ -368,6 +377,7 @@ function Verdict() {
 }
 
 function Footer() {
+  const signedIn = useSignedIn()
   const link = 'text-sm text-muted-foreground transition-colors hover:text-foreground'
   return (
     <footer className="border-t border-foreground/15">
@@ -393,8 +403,8 @@ function Footer() {
               </a>
             </li>
             <li>
-              <Link href="/login" className={link}>
-                Entrar
+              <Link href={signedIn ? '/dashboard' : '/login'} className={link}>
+                {signedIn ? 'Painel' : 'Entrar'}
               </Link>
             </li>
           </ul>
