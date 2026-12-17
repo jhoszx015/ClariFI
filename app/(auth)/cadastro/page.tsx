@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -11,7 +11,12 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { AuthFormShell } from '@/components/auth/auth-form-shell'
 import { getPasswordRequirements, isStrongPassword } from '@/lib/auth/password-rules'
 import { useAuthStore } from '@/lib/store/auth-store'
-import { Loader2, Eye, EyeOff, Check, X } from 'lucide-react'
+import { Loader2, Check, X } from 'lucide-react'
+import {
+  SlingshotPasswordField,
+  type SlingshotPasswordHandle,
+} from '@/components/auth/slingshot-password-field'
+import { AccountCreatedMark } from '@/components/auth/account-created-mark'
 
 export default function RegisterPage() {
   const router = useRouter()
@@ -21,7 +26,8 @@ export default function RegisterPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
+  const [created, setCreated] = useState(false)
+  const passwordRef = useRef<SlingshotPasswordHandle>(null)
   const [acceptTerms, setAcceptTerms] = useState(false)
   const [error, setError] = useState('')
 
@@ -32,13 +38,24 @@ export default function RegisterPage() {
     e.preventDefault()
     setError('')
 
+    if (password && !isStrongPassword(password)) {
+      // Senha fraca é arremessada para fora do campo; a mensagem explica o porquê.
+      const weak = getPasswordRequirements(password)
+        .filter((r) => !r.valid)
+        .map((r) => r.label.toLowerCase())
+      setConfirmPassword('')
+      await passwordRef.current?.fling()
+      setError(`Essa senha não segura sua conta. Faltou: ${weak.join(', ')}.`)
+      return
+    }
+
     if (!name || !email || !password || !confirmPassword) {
       setError('Por favor, preencha todos os campos.')
       return
     }
 
     if (!isPasswordValid) {
-      setError('Use uma senha forte: maiúscula, minúscula, número, caracter especial e confirmação igual.')
+      setError('As senhas não coincidem.')
       return
     }
 
@@ -50,7 +67,9 @@ export default function RegisterPage() {
     const result = await register(name, email, password)
 
     if (result.ok) {
-      router.push('/dashboard')
+      setCreated(true)
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      window.setTimeout(() => router.push('/dashboard'), reduced ? 200 : 1300)
     } else if (result.reason === 'weak_password') {
       setError('Use uma senha forte: maiúscula, minúscula, número, caracter especial e confirmação igual.')
     } else {
@@ -62,7 +81,8 @@ export default function RegisterPage() {
 
   return (
     <AuthFormShell>
-    <Card className="w-full max-w-md border-border/50 shadow-lg">
+    <Card className="relative w-full max-w-md overflow-hidden border-border/50 shadow-lg">
+      {created ? <AccountCreatedMark /> : null}
       <CardHeader className="space-y-1 px-6 pb-3 pt-6 text-center">
         <CardTitle className="text-xl font-bold sm:text-2xl">Crie sua conta</CardTitle>
         <CardDescription className="text-sm">Comece sua jornada de transformação financeira</CardDescription>
@@ -99,38 +119,21 @@ export default function RegisterPage() {
 
           <div className="space-y-2">
             <Label htmlFor="password">Senha</Label>
-            <div className="relative">
-              <Input
-                id="password"
-                type={showPassword ? 'text' : 'password'}
-                placeholder="Crie uma senha"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                disabled={isLoading}
-                autoComplete="new-password"
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
-                onClick={() => setShowPassword(!showPassword)}
-                aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
-              >
-                {showPassword ? (
-                  <EyeOff className="h-4 w-4 text-muted-foreground" />
-                ) : (
-                  <Eye className="h-4 w-4 text-muted-foreground" />
-                )}
-              </Button>
-            </div>
+            <SlingshotPasswordField
+              ref={passwordRef}
+              id="password"
+              value={password}
+              onChange={setPassword}
+              disabled={isLoading || created}
+              placeholder="Crie uma senha"
+            />
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="confirmPassword">Confirme a senha</Label>
             <Input
               id="confirmPassword"
-              type={showPassword ? 'text' : 'password'}
+              type="password"
               placeholder="Digite a senha novamente"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
@@ -179,8 +182,10 @@ export default function RegisterPage() {
           </div>
         </CardContent>
         <CardFooter className="flex flex-col gap-3 border-t border-border/50 px-6 pb-6 pt-4">
-          <Button type="submit" className="w-full" disabled={isLoading}>
-            {isLoading ? (
+          <Button type="submit" className="w-full" disabled={isLoading || created}>
+            {created ? (
+              'Conta criada'
+            ) : isLoading ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 Criando conta...

@@ -15,6 +15,13 @@ import {
 export function ThemeSwitcher() {
   const { setTheme } = useTheme()
   const [mounted, setMounted] = React.useState(false)
+  const triggerRef = React.useRef<HTMLButtonElement>(null)
+
+  /** O círculo do novo tema nasce do centro do botão. */
+  const choose = (theme: 'light' | 'dark' | 'system') => {
+    const r = triggerRef.current?.getBoundingClientRect()
+    setTheme(theme, r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : undefined)
+  }
 
   React.useEffect(() => {
     setMounted(true)
@@ -30,6 +37,7 @@ export function ThemeSwitcher() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
+          ref={triggerRef}
           variant="ghost"
           size="icon"
           className="relative size-9 shrink-0"
@@ -44,15 +52,15 @@ export function ThemeSwitcher() {
         className="min-w-[10rem]"
         onCloseAutoFocus={(e) => e.preventDefault()}
       >
-        <DropdownMenuItem onClick={() => setTheme('light')}>
+        <DropdownMenuItem onClick={() => choose('light')}>
           <Sun className="mr-2 h-4 w-4" />
           Claro
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setTheme('dark')}>
+        <DropdownMenuItem onClick={() => choose('dark')}>
           <Moon className="mr-2 h-4 w-4" />
           Escuro
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setTheme('system')}>
+        <DropdownMenuItem onClick={() => choose('system')}>
           <Monitor className="mr-2 h-4 w-4" />
           Sistema
         </DropdownMenuItem>

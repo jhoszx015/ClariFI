@@ -1,6 +1,7 @@
 'use client'
 
-import { Fragment, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { AnimatePresence } from 'framer-motion'
 import Link from 'next/link'
 import { DashboardQuickActions } from '@/components/clarifi/dashboard-quick-actions'
 import { Button } from '@/components/ui/button'
@@ -24,13 +25,14 @@ import {
   CheckCircle,
   Info,
   XCircle,
+  LayoutGrid,
 } from 'lucide-react'
 import { DashboardChartsSection } from '@/components/clarifi/dashboard-charts-section'
-import { DashboardCustomizeSheet } from '@/components/clarifi/dashboard-customize-sheet'
+import { DashboardEditBar, DashboardGrid } from '@/components/clarifi/dashboard-editor'
 import {
-  dashboardRows,
   defaultDashboardLayout,
   type DashboardBlockId,
+  type DashboardLayout,
 } from '@/lib/dashboard/dashboard-layout'
 import { selectDashboardLayout, useDashboardLayoutStore } from '@/lib/store/dashboard-layout-store'
 
@@ -76,6 +78,15 @@ export default function DashboardPage() {
   const setLayout = useDashboardLayoutStore((state) => state.setLayout)
   const resetLayout = useDashboardLayoutStore((state) => state.resetLayout)
   const tourActive = useTourActive()
+  const [editingRaw, setEditing] = useState(false)
+  const editing = editingRaw && !tourActive && !!userId
+  const changeLayout = useCallback(
+    (next: DashboardLayout) => {
+      if (userId) setLayout(userId, next)
+    },
+    [userId, setLayout],
+  )
+  const finishEditing = useCallback(() => setEditing(false), [])
   const transactions = useFinanceStore((state) => state.transactions)
   const goals = useFinanceStore((state) => state.goals)
   const alerts = useFinanceStore((state) => state.alerts)
@@ -532,10 +543,10 @@ export default function DashboardPage() {
     ),
   }
 
-  const rows = dashboardRows(tourActive ? defaultDashboardLayout() : layout)
+  const shownLayout = tourActive ? defaultDashboardLayout() : layout
 
   return (
-    <div className="space-y-7">
+    <div className={editing ? 'space-y-7 pb-20' : 'space-y-7'}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-1.5" data-tour="dashboard-greeting">
           <h1 className="font-display tracking-[-0.015em] text-3xl font-normal leading-tight text-foreground md:text-4xl">
@@ -545,24 +556,33 @@ export default function DashboardPage() {
             Aqui está o essencial para decidir seu próximo passo hoje.
           </p>
         </div>
-        <DashboardCustomizeSheet
-          layout={layout}
-          onChange={(next) => userId && setLayout(userId, next)}
-          onReset={() => userId && resetLayout(userId)}
-        />
+        <Button
+          type="button"
+          variant={editing ? 'default' : 'outline'}
+          size="sm"
+          className="gap-2 self-start sm:self-auto"
+          onClick={() => setEditing((v) => !v)}
+          aria-pressed={editing}
+          disabled={!userId || tourActive}
+        >
+          <LayoutGrid className="h-4 w-4" aria-hidden />
+          {editing ? 'Editando painel' : 'Editar painel'}
+        </Button>
       </div>
 
-      {rows.map((row) =>
-        row.blocks.length === 2 ? (
-          <div key={row.blocks.join('+')} className="grid gap-4 lg:grid-cols-2">
-            {row.blocks.map((id) => (
-              <Fragment key={id}>{blocks[id]}</Fragment>
-            ))}
-          </div>
-        ) : (
-          <Fragment key={row.blocks[0]}>{blocks[row.blocks[0]]}</Fragment>
-        ),
-      )}
+      <DashboardGrid layout={shownLayout} editing={editing} blocks={blocks} onChange={changeLayout} />
+
+      <AnimatePresence>
+        {editing ? (
+          <DashboardEditBar
+            key="edit-bar"
+            layout={layout}
+            onChange={changeLayout}
+            onReset={() => userId && resetLayout(userId)}
+            onDone={finishEditing}
+          />
+        ) : null}
+      </AnimatePresence>
     </div>
   )
 }

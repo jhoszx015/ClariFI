@@ -13,9 +13,12 @@ import {
   restoreScrollPositionsSoon,
 } from '@/lib/theme/preserve-scroll'
 
+/** Ponto (em px da janela) de onde o novo tema se abre em círculo. */
+export type ThemeOrigin = { x: number; y: number }
+
 type ThemeContextValue = {
   theme: Theme
-  setTheme: (theme: Theme) => void
+  setTheme: (theme: Theme, origin?: ThemeOrigin) => void
   resolvedTheme: 'light' | 'dark'
   systemTheme: 'light' | 'dark'
 }
@@ -57,7 +60,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     return () => mq.removeEventListener('change', onChange)
   }, [])
 
-  const setTheme = React.useCallback((next: Theme) => {
+  const setTheme = React.useCallback((next: Theme, origin?: ThemeOrigin) => {
     const scroll = captureScrollPositions()
     setThemeState(next)
     try {
@@ -65,10 +68,54 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     } catch {
       /* ignore */
     }
-    setResolvedTheme(applyThemeToDocument(next))
     if (next === 'system') {
       setSystemTheme(getSystemTheme())
     }
+
+    const wasDark = document.documentElement.classList.contains('dark')
+    const willBeDark = next === 'dark' || (next === 'system' && getSystemTheme() === 'dark')
+    const doc = document as Document & {
+      startViewTransition?: (cb: () => void) => { ready: Promise<void> }
+    }
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    // Novo tema se abre em círculo a partir do botão (View Transitions). Sem suporte, troca direto.
+    if (origin && wasDark !== willBeDark && doc.startViewTransition && !reduced) {
+      const root = document.documentElement
+      root.classList.add('theme-circle-transition')
+      const transition = doc.startViewTransition(() => {
+        setResolvedTheme(applyThemeToDocument(next))
+      })
+      const radius = Math.hypot(
+        Math.max(origin.x, window.innerWidth - origin.x),
+        Math.max(origin.y, window.innerHeight - origin.y),
+      )
+      transition.ready
+        .then(() => {
+          const anim = root.animate(
+            {
+              clipPath: [
+                `circle(0px at ${origin.x}px ${origin.y}px)`,
+                `circle(${radius}px at ${origin.x}px ${origin.y}px)`,
+              ],
+            },
+            {
+              duration: 700,
+              easing: 'cubic-bezier(0.65, 0, 0.35, 1)',
+              pseudoElement: '::view-transition-new(root)',
+            },
+          )
+          return anim.finished
+        })
+        .catch(() => {})
+        .finally(() => {
+          root.classList.remove('theme-circle-transition')
+          restoreScrollPositionsSoon(scroll)
+        })
+      return
+    }
+
+    setResolvedTheme(applyThemeToDocument(next))
     restoreScrollPositionsSoon(scroll)
   }, [])
 
