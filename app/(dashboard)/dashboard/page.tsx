@@ -34,7 +34,6 @@ import {
   type DashboardLayout,
 } from '@/lib/dashboard/dashboard-layout'
 import { selectDashboardLayout, useDashboardLayoutStore } from '@/lib/store/dashboard-layout-store'
-import { playSound } from '@/lib/sound/ui-sounds'
 
 /** Durante o tour guiado o painel mostra o layout padrão, para todos os passos acharem seu bloco. */
 function subscribeTour(onChange: () => void) {
@@ -514,10 +513,7 @@ export default function DashboardPage() {
           variant={editing ? 'default' : 'outline'}
           size="sm"
           className="gap-2 self-start sm:self-auto"
-          onClick={() => {
-            setEditing((v) => !v)
-            playSound('tick')
-          }}
+          onClick={() => setEditing((v) => !v)}
           aria-pressed={editing}
           disabled={!userId || tourActive}
         >

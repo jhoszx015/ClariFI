@@ -6,6 +6,7 @@ import { Analytics } from '@vercel/analytics/next'
 import { AmbientBackground } from '@/components/clarifi/ambient-background'
 import { ThemeProvider } from '@/components/theme-provider'
 import { Toaster } from '@/components/ui/sonner'
+import { UiClickSounds } from '@/components/ui-click-sounds'
 import './globals.css'
 
 const geistSans = Geist({
@@ -66,6 +67,7 @@ export default function RootLayout({
           <AmbientBackground />
           <div className="relative z-[1] min-h-screen">{children}</div>
           <Toaster richColors position="top-center" closeButton />
+          <UiClickSounds />
         </ThemeProvider>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>

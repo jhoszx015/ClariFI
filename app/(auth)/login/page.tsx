@@ -129,10 +129,7 @@ export default function LoginPage() {
               <Checkbox
                 id="remember"
                 checked={rememberMe}
-                onCheckedChange={(checked) => {
-                  setRememberMe(checked as boolean)
-                  playSound('tick')
-                }}
+                onCheckedChange={(checked) => setRememberMe(checked as boolean)}
               />
               <Label htmlFor="remember" className="text-sm font-normal text-muted-foreground">
                 Lembrar de mim

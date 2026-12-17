@@ -266,10 +266,7 @@ export function SlingshotPasswordField({
         <button
           type="button"
           className="absolute right-0 top-0 flex h-full w-10 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
-          onClick={() => {
-            setShow((s) => !s)
-            playSound('tick')
-          }}
+          onClick={() => setShow((s) => !s)}
           aria-label={show ? 'Ocultar senha' : 'Mostrar senha'}
         >
           {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

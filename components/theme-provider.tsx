@@ -75,7 +75,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
     const wasDark = document.documentElement.classList.contains('dark')
     const willBeDark = next === 'dark' || (next === 'system' && getSystemTheme() === 'dark')
-    if (origin && wasDark !== willBeDark) playSound('theme')
+    if (origin && wasDark !== willBeDark) playSound(willBeDark ? 'themeDark' : 'themeLight')
     const doc = document as Document & {
       startViewTransition?: (cb: () => void) => { ready: Promise<void> }
     }

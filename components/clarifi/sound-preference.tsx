@@ -21,7 +21,7 @@ export function SoundPreference() {
             Sons da interface
           </label>
           <p className="text-xs text-muted-foreground">
-            Cliques curtos ao editar o painel, trocar o tema, entrar e criar conta.
+            Um clique curto em botões, links e opções, e sons próprios ao trocar o tema, editar o painel e entrar.
           </p>
         </div>
       </div>

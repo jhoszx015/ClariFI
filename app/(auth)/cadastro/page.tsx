@@ -178,10 +178,7 @@ export default function RegisterPage() {
               id="terms"
               className="mt-0.5 shrink-0"
               checked={acceptTerms}
-              onCheckedChange={(checked) => {
-                setAcceptTerms(checked as boolean)
-                playSound('tick')
-              }}
+              onCheckedChange={(checked) => setAcceptTerms(checked as boolean)}
             />
             <Label
               htmlFor="terms"

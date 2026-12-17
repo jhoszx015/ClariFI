@@ -8,7 +8,8 @@
  */
 
 export type UiSound =
-  | 'tick' // clique leve: alternar, escolher opção
+  | 'tick' // clique leve: botão, link, item de menu, aba
+  | 'toggle' // interruptor, caixa de seleção, opção de rádio
   | 'pick' // pegar um bloco para arrastar
   | 'drop' // soltar o bloco
   | 'pop' // bloco vai para a bandeja
@@ -17,7 +18,8 @@ export type UiSound =
   | 'thud' // ponto da senha batendo no chão
   | 'error' // tentativa recusada
   | 'success' // conta criada / entrou
-  | 'theme' // troca de tema
+  | 'themeLight' // tema claro: interruptor + nota que sobe
+  | 'themeDark' // tema escuro: interruptor + nota que desce
 
 const STORAGE_KEY = 'clarifi-sounds'
 const listeners = new Set<() => void>()
@@ -38,7 +40,7 @@ export function setSoundsEnabled(on: boolean) {
     /* ignore */
   }
   listeners.forEach((l) => l())
-  if (on) playSound('tick')
+  if (on) playSound('toggle')
 }
 
 export function subscribeSounds(listener: () => void) {
@@ -116,18 +118,29 @@ function noise(
 }
 
 let lastPlayed = 0
+let lastName: UiSound | null = null
+
+/** Estalo curto de "interruptor": ruído bem breve em faixa aguda. */
+function click(a: { ctx: AudioContext; out: GainNode }, at = 0, gain = 0.16, freq = 3200) {
+  noise(a, { dur: 0.018, gain, from: freq, to: freq * 0.7, q: 2.2, at })
+}
 
 export function playSound(name: UiSound) {
   if (!soundsEnabled() || (typeof document !== 'undefined' && document.hidden)) return
-  // Evita metralhadora de sons em gestos repetidos (ex.: vários pontos batendo).
+  // Evita o mesmo som duas vezes no mesmo instante (os pontos que batem no chão podem).
   const now = performance.now()
-  if (name !== 'thud' && now - lastPlayed < 25) return
-  lastPlayed = now
+  if (name !== 'thud' && name === lastName && now - lastPlayed < 25) return
   const a = audio()
   if (!a) return
   switch (name) {
     case 'tick':
-      tone(a, { type: 'sine', from: 1850, to: 1500, dur: 0.035, gain: 0.08 })
+      click(a, 0, 0.13, 3400)
+      tone(a, { type: 'sine', from: 1500, to: 1100, dur: 0.04, gain: 0.07 })
+      break
+    case 'toggle':
+      click(a, 0, 0.15, 3000)
+      tone(a, { type: 'triangle', from: 880, to: 760, dur: 0.05, gain: 0.08 })
+      click(a, 0.05, 0.11, 2200)
       break
     case 'pick':
       tone(a, { type: 'triangle', from: 520, to: 700, dur: 0.07, gain: 0.1 })
@@ -158,8 +171,90 @@ export function playSound(name: UiSound) {
       tone(a, { type: 'sine', from: 990, dur: 0.26, gain: 0.1, at: 0.11 })
       tone(a, { type: 'sine', from: 1320, dur: 0.3, gain: 0.04, at: 0.11 })
       break
-    case 'theme':
-      noise(a, { dur: 0.6, gain: 0.09, from: 260, to: 1800, q: 0.7 })
+    case 'themeLight':
+      click(a, 0, 0.18, 3000)
+      tone(a, { type: 'sine', from: 440, to: 880, dur: 0.32, gain: 0.1, at: 0.02 })
+      tone(a, { type: 'sine', from: 1320, dur: 0.38, gain: 0.035, at: 0.16 })
+      noise(a, { dur: 0.5, gain: 0.05, from: 600, to: 2600, q: 0.7, at: 0.02 })
       break
+    case 'themeDark':
+      click(a, 0, 0.18, 2400)
+      tone(a, { type: 'sine', from: 660, to: 300, dur: 0.36, gain: 0.11, at: 0.02 })
+      tone(a, { type: 'sine', from: 196, dur: 0.4, gain: 0.05, at: 0.16 })
+      noise(a, { dur: 0.5, gain: 0.05, from: 1800, to: 400, q: 0.7, at: 0.02 })
+      break
+  }
+  // Marca depois de tocar: criar o AudioContext pela primeira vez pode levar ~100 ms.
+  lastPlayed = performance.now()
+  lastName = name
+}
+
+/* —— Clique em qualquer item ———————————————————————————————————————————————— */
+
+const CLICKABLE = [
+  'button',
+  'a[href]',
+  'summary',
+  'input[type="checkbox"]',
+  'input[type="radio"]',
+  'input[type="submit"]',
+  'input[type="button"]',
+  '[role="button"]',
+  '[role="link"]',
+  '[role="tab"]',
+  '[role="menuitem"]',
+  '[role="menuitemradio"]',
+  '[role="menuitemcheckbox"]',
+  '[role="option"]',
+  '[role="switch"]',
+  '[role="checkbox"]',
+  '[role="radio"]',
+].join(',')
+
+const TOGGLES = '[role="switch"],[role="checkbox"],[role="radio"],[role="menuitemcheckbox"],[role="menuitemradio"],input[type="checkbox"],input[type="radio"]'
+
+/**
+ * Toca um clique em qualquer botão, link, aba, item de menu ou opção. Fica na fase de
+ * bolha do `window`, depois dos handlers do React: se o componente já tocou um som próprio
+ * nesse mesmo gesto (tema, bandeja, erro…), o clique genérico fica calado.
+ * Para silenciar um trecho, use `data-ui-sound="off"` nele ou num ancestral.
+ */
+export function installClickSounds() {
+  const find = (target: EventTarget | null) => {
+    const el = target instanceof Element ? target.closest(CLICKABLE) : null
+    if (!el || el.closest('[data-ui-sound="off"]')) return null
+    if ((el as HTMLButtonElement).disabled || el.getAttribute('aria-disabled') === 'true') return null
+    return el
+  }
+  const play = (el: Element, e: Event) => {
+    // Um som próprio já tocou neste gesto (tema, bandeja, erro…): o clique genérico fica calado.
+    if (lastPlayed >= e.timeStamp - 5 || performance.now() - lastPlayed < 90) return
+    playSound(el.matches(TOGGLES) ? 'toggle' : 'tick')
+  }
+  // Botões que abrem menus (Radix) abrem no pressionar e travam o clique da página,
+  // então o som deles sai no pointerdown / Enter / Espaço.
+  const onPointerDown = (e: PointerEvent) => {
+    if (e.button !== 0) return
+    // Liga o áudio já no pressionar, para o primeiro clique não atrasar.
+    if (!ctx && soundsEnabled()) audio()
+    const el = find(e.target)
+    if (el?.hasAttribute('aria-haspopup')) play(el, e)
+  }
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return
+    const el = find(e.target)
+    if (el?.hasAttribute('aria-haspopup')) play(el, e)
+  }
+  const onClick = (e: MouseEvent) => {
+    const el = find(e.target)
+    if (el && !el.hasAttribute('aria-haspopup')) play(el, e)
+  }
+  window.addEventListener('pointerdown', onPointerDown)
+  window.addEventListener('keydown', onKeyDown)
+  window.addEventListener('click', onClick)
+  return () => {
+    window.removeEventListener('pointerdown', onPointerDown)
+    window.removeEventListener('keydown', onKeyDown)
+    window.removeEventListener('click', onClick)
   }
 }
