@@ -9,6 +9,7 @@ import { EditProfileAvatarDialog } from '@/components/profile/edit-profile-avata
 import { UserAvatar } from '@/components/profile/user-avatar'
 import { ThemeSwitcher } from '@/components/theme-switcher'
 import { SoundPreference } from '@/components/clarifi/sound-preference'
+import { HouseholdPreference } from '@/components/clarifi/household-preference'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -167,7 +168,9 @@ export default function PerfilPage() {
             <Palette className="h-5 w-5 text-primary" />
             Preferências
           </CardTitle>
-          <CardDescription>Aparência e sons. As escolhas ficam salvas neste aparelho.</CardDescription>
+          <CardDescription>
+            Aparência, sons e modo casal ou família. As escolhas ficam salvas neste aparelho.
+          </CardDescription>
         </CardHeader>
         <CardContent className="divide-y divide-border/60">
           <div className="flex flex-col gap-4 pb-4 sm:flex-row sm:items-center sm:justify-between">
@@ -177,8 +180,11 @@ export default function PerfilPage() {
             </div>
             <ThemeSwitcher />
           </div>
-          <div className="pt-4">
+          <div className="py-4">
             <SoundPreference />
+          </div>
+          <div className="pt-4">
+            <HouseholdPreference />
           </div>
         </CardContent>
       </Card>

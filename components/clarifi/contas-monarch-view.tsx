@@ -477,10 +477,10 @@ export function ContasMonarchView() {
         <DashboardPanelBack />
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="font-display tracking-[-0.015em] text-3xl font-normal text-foreground md:text-4xl">Contas</h1>
+            <h1 className="font-display tracking-[-0.015em] text-3xl font-normal text-foreground md:text-4xl">Patrimônio</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Quanto você tem disponível e onde esse dinheiro está — sem gráficos de investimento (isso fica na aba
-              Investimentos).
+              Tudo o que você tem e o que deve: contas, investimentos, bens e dívidas, com os valores que você
+              cadastra.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

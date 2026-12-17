@@ -48,6 +48,7 @@ import {
   getDashboardQuickActionCatalog,
   getQuickActionById,
   getQuickActionsStorageKey,
+  resolveLegacyQuickActionId,
   type DashboardQuickActionCatalogEntry,
 } from '@/lib/nav/dashboard-quick-actions-catalog'
 import { useAuthStore } from '@/lib/store/auth-store'
@@ -78,7 +79,7 @@ function coerceQuickActionIds(ids: string[]): [string, string, string, string] {
   const out: string[] = []
 
   for (let i = 0; i < QUICK_ACTIONS_COUNT; i++) {
-    const candidate = ids[i]
+    const candidate = ids[i] ? resolveLegacyQuickActionId(ids[i]) : ids[i]
     if (candidate && isValidQuickActionId(candidate) && !used.has(candidate)) {
       used.add(candidate)
       out.push(candidate)

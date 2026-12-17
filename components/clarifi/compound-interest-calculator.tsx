@@ -114,9 +114,15 @@ export function CompoundInterestCalculator() {
   return (
     <Card className="border-border/60">
       <CardHeader>
-        <CardTitle className="text-lg">Juros compostos</CardTitle>
+        <div className="flex flex-wrap items-center gap-2">
+          <CardTitle className="text-lg">Juros compostos</CardTitle>
+          <span className="rounded-full border border-border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+            Simulação
+          </span>
+        </div>
         <CardDescription>
-          Simule rendimento com valor inicial, aporte mensal recorrente, taxa anual e capitalização mensal.
+          Calcule quanto um valor pode render com aporte mensal e taxa anual que você escolhe. É uma conta
+          hipotética: não usa seus dados nem prevê resultados.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

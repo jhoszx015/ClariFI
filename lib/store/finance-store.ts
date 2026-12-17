@@ -6,7 +6,6 @@ import type {
   Alert,
   CoachRecommendation,
   BankConnection,
-  ConsumptionRestriction,
   TransactionCategory,
   HouseholdMember,
   BehaviorHistoryPoint,
@@ -39,7 +38,7 @@ import {
   generateDueRecurringTransactions,
   lastMonthBeforeResume,
 } from '@/lib/store/recurring-transactions'
-import { BUDGET_LINE_IDS } from '@/lib/data/budget-monarch'
+import { BUDGET_LINE_IDS, mergeCategoryLimitsIntoBudget } from '@/lib/data/budget-monarch'
 import { assessImpulse, impulseFields, reassessAllImpulses } from '@/lib/analytics/impulse-detector'
 import {
   inferBankInstitutionId,
@@ -109,12 +108,6 @@ interface FinanceState {
   alerts: Alert[]
   recommendations: CoachRecommendation[]
   bankConnections: BankConnection[]
-  restrictions: ConsumptionRestriction[]
-  focusModeEnabled: boolean
-  /** Trava: regra de espera (ex.: 48h) antes de compras não essenciais — modelo de negócio */
-  purchaseDelayRuleEnabled: boolean
-  /** Limite mensal por categoria de despesa (R$) */
-  categoryLimits: Partial<Record<TransactionCategory, number>>
 
   /** Modo compartilhado: casal/família */
   householdEnabled: boolean
@@ -129,7 +122,11 @@ interface FinanceState {
   accountBuckets: AccountBucketsState
   /** Ordem de exibição das categorias na tela Contas (arrastar para reordenar). */
   bucketOrder: AssetBucketKey[]
-  /** Valores orçados por linha do orçamento (id da linha em `BUDGET_TEMPLATE`). */
+  /**
+   * Valores orçados por linha do orçamento (id da linha em `BUDGET_TEMPLATE`).
+   * Nas linhas de despesa, o valor orçado é também o limite mensal da categoria
+   * (ver `budgetLimitsByCategory`), usado pelo Coach e pela análise de IA.
+   */
   budgetBudgetedByLineId: Record<string, number>
   /** Limite do cartão principal (R$), configurável pelo usuário. */
   creditCardLimit: number
@@ -225,15 +222,6 @@ interface FinanceState {
   // Bank connection actions
   /** Remove conexões simuladas salvas por versões antigas (não há conexão real disponível). */
   disconnectBank: (id: string) => void
-  
-  // Consumption control actions
-  toggleRestriction: (id: string) => void
-  addRestriction: (restriction: Omit<ConsumptionRestriction, 'id'>) => void
-  removeRestriction: (id: string) => void
-  toggleFocusMode: () => void
-  setPurchaseDelayRule: (enabled: boolean) => void
-  setCategoryLimit: (category: TransactionCategory, limit: number | null) => void
-  getExpenseInMonthForCategory: (category: TransactionCategory, referenceDate?: Date) => number
 
   setHouseholdEnabled: (enabled: boolean) => void
   setHouseholdName: (name: string) => void
@@ -552,35 +540,6 @@ export const useFinanceStore = create<FinanceState>()(
           referenceDate,
         }),
 
-      getExpenseInMonthForCategory: (category, referenceDate = new Date()) => {
-        const y = referenceDate.getFullYear()
-        const m = referenceDate.getMonth()
-        return get()
-          .transactions.filter(
-            (t) =>
-              t.type === 'expense' &&
-              t.category === category &&
-              new Date(t.date).getFullYear() === y &&
-              new Date(t.date).getMonth() === m,
-          )
-          .reduce((sum, t) => sum + t.amount, 0)
-      },
-
-      setPurchaseDelayRule: (enabled) => set({ purchaseDelayRuleEnabled: enabled }),
-
-      setCategoryLimit: (category, limit) => {
-        set((state) => {
-          const next = { ...state.categoryLimits }
-          if (limit === null || limit <= 0) {
-            delete next[category]
-          } else {
-            next[category] = limit
-          }
-          return { categoryLimits: next }
-        })
-
-      },
-
       setHouseholdEnabled: (enabled) => set({ householdEnabled: enabled }),
       setHouseholdName: (name) => set({ householdName: name }),
       setHouseholdMembers: (members) => set({ householdMembers: members }),
@@ -786,31 +745,6 @@ export const useFinanceStore = create<FinanceState>()(
         }))
       },
 
-      // Consumption control actions
-      toggleRestriction: (id) => {
-        set((state) => ({
-          restrictions: state.restrictions.map((r) =>
-            r.id === id ? { ...r, isBlocked: !r.isBlocked } : r
-          ),
-        }))
-      },
-
-      addRestriction: (restriction) => {
-        set((state) => ({
-          restrictions: [{ ...restriction, id: String(Date.now()) }, ...state.restrictions],
-        }))
-      },
-
-      removeRestriction: (id) => {
-        set((state) => ({
-          restrictions: state.restrictions.filter((r) => r.id !== id),
-        }))
-      },
-
-      toggleFocusMode: () => {
-        set((state) => ({ focusModeEnabled: !state.focusModeEnabled }))
-      },
-
       // Impulse detection logic
       detectImpulse: (transaction) => assessImpulse(transaction, get().transactions),
     }),
@@ -826,10 +760,6 @@ export const useFinanceStore = create<FinanceState>()(
           alerts: Alert[]
           recommendations: CoachRecommendation[]
           bankConnections: BankConnection[]
-          restrictions: ConsumptionRestriction[]
-          focusModeEnabled: boolean
-          purchaseDelayRuleEnabled: boolean
-          categoryLimits: Partial<Record<TransactionCategory, number>>
           householdEnabled: boolean
           householdName: string
           householdMembers: HouseholdMember[]
@@ -893,10 +823,6 @@ export const useFinanceStore = create<FinanceState>()(
           alerts: normalizedAlerts,
           recommendations: normalizedRecommendations,
           bankConnections: normalizedConnections,
-          restrictions: p.restrictions ?? empty.restrictions,
-          focusModeEnabled: p.focusModeEnabled ?? empty.focusModeEnabled,
-          purchaseDelayRuleEnabled: p.purchaseDelayRuleEnabled ?? empty.purchaseDelayRuleEnabled,
-          categoryLimits: p.categoryLimits ?? empty.categoryLimits,
           householdName: p.householdName ?? empty.householdName,
           householdMembers:
             p.householdMembers && p.householdMembers.length > 0
@@ -930,7 +856,7 @@ export const useFinanceStore = create<FinanceState>()(
           dashboardSummary: calculateDashboardSummary(normalizedTransactions, normalizedBuckets),
         }
       },
-      version: 16,
+      version: 17,
       migrate: (persistedState, version) => {
         let state = (persistedState ?? {}) as Record<string, unknown>
         if (version < 5) {
@@ -974,7 +900,7 @@ export const useFinanceStore = create<FinanceState>()(
             alerts: ensureArray<Alert>('alerts'),
             recommendations: ensureArray<CoachRecommendation>('recommendations'),
             bankConnections: ensureArray<BankConnection>('bankConnections'),
-            restrictions: ensureArray<ConsumptionRestriction>('restrictions'),
+            restrictions: ensureArray<unknown>('restrictions'),
             accountBuckets: normalizeAccountBuckets(state.accountBuckets),
           }
         }
@@ -1029,6 +955,22 @@ export const useFinanceStore = create<FinanceState>()(
             aiShareLog: Array.isArray(state.aiShareLog) ? state.aiShareLog : [],
           }
         }
+        if (version < 17) {
+          // A aba "Controle de consumo" saiu. Os limites por categoria viram valores do Orçamento
+          // (só nas linhas ainda vazias); restrições de apps, modo foco e trava de 48h não tinham
+          // efeito fora daquela tela e deixam de ser guardados.
+          const next: Record<string, unknown> = {
+            ...state,
+            budgetBudgetedByLineId: mergeCategoryLimitsIntoBudget(
+              (state.categoryLimits ?? {}) as Partial<Record<TransactionCategory, number>>,
+              (state.budgetBudgetedByLineId ?? {}) as Record<string, number>,
+            ),
+          }
+          for (const key of ['categoryLimits', 'restrictions', 'focusModeEnabled', 'purchaseDelayRuleEnabled']) {
+            delete next[key]
+          }
+          state = next
+        }
         return state as unknown as FinanceState
       },
       partialize: (state) => ({
@@ -1037,10 +979,6 @@ export const useFinanceStore = create<FinanceState>()(
         alerts: state.alerts,
         recommendations: state.recommendations,
         bankConnections: state.bankConnections,
-        restrictions: state.restrictions,
-        focusModeEnabled: state.focusModeEnabled,
-        purchaseDelayRuleEnabled: state.purchaseDelayRuleEnabled,
-        categoryLimits: state.categoryLimits,
         householdEnabled: state.householdEnabled,
         householdName: state.householdName,
         householdMembers: state.householdMembers,

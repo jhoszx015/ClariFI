@@ -42,17 +42,7 @@ import { WelcomeOnboarding } from '@/components/clarifi/welcome-onboarding'
 import { ProfileRevealScreen } from '@/components/clarifi/profile-reveal-screen'
 import { AiAssistantProvider, useAiAssistant } from '@/components/clarifi/ai-assistant-context'
 import { AiAssistantPanel } from '@/components/clarifi/ai-assistant-panel'
-import { DASHBOARD_SIDEBAR_MENU, type SidebarNavItemDef } from '@/lib/nav/dashboard-sidebar-menu'
-
-/** Rótulos fixos por id (evita problemas de renderização nos títulos das secções). */
-const NAV_SECTION_LABEL: Record<string, string> = {
-  overview: 'Principal',
-  planning: 'Finanças',
-  'people-habits': 'Inteligência',
-  integrations: 'Mais',
-}
-
-const menuItems = DASHBOARD_SIDEBAR_MENU
+import { visibleSidebarMenu, type SidebarNavItemDef } from '@/lib/nav/dashboard-sidebar-menu'
 
 const LOGOUT_HOME_REDIRECT_KEY = 'clarifi-logout-home'
 
@@ -118,6 +108,8 @@ export default function DashboardLayout({
   const pendingProfileReveal = useAuthStore((state) => state.pendingProfileReveal)
   const dismissProfileReveal = useAuthStore((state) => state.dismissProfileReveal)
   const financeHydrated = useFinanceStore((state) => state.financeHydrated)
+  const householdEnabled = useFinanceStore((state) => state.householdEnabled)
+  const menuGroups = useMemo(() => visibleSidebarMenu(householdEnabled), [householdEnabled])
   const alerts = useFinanceStore((state) => state.alerts)
   const transactionAlerts = useMemo(
     () => alerts.filter((a) => a.category === 'transaction'),
@@ -229,11 +221,11 @@ export default function DashboardLayout({
       </SidebarHeader>
 
       <SidebarNavScroll>
-        {menuItems.map((group) => (
+        {menuGroups.map((group) => (
           <SidebarGroup key={group.id}>
             <SidebarGroupLabel>
               <span className="block w-full whitespace-normal text-[13px] leading-tight">
-                {NAV_SECTION_LABEL[group.id] ?? group.title}
+                {group.title}
               </span>
             </SidebarGroupLabel>
             <SidebarGroupContent>

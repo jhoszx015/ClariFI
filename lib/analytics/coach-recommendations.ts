@@ -74,13 +74,13 @@ export function buildCoachRecommendations(params: {
     })
   }
 
-  // 2. Categorias que passaram do limite definido em Controle.
+  // 2. Categorias que passaram do valor orçado (o limite definido em Orçamento).
   for (const [cat, limit] of Object.entries(params.categoryLimits) as [TransactionCategory, number][]) {
     const spent = byCat[cat] ?? 0
     if (limit > 0 && spent > limit) {
       add(`limit-${cat}`, {
-        title: `Limite de ${CATEGORY_LABEL[cat]} ultrapassado`,
-        message: `Você definiu ${brl(limit)} para ${CATEGORY_LABEL[cat]} e já gastou ${brl(spent)} este mês (${brl(spent - limit)} acima).`,
+        title: `${CATEGORY_LABEL[cat]} passou do orçado`,
+        message: `Você orçou ${brl(limit)} para ${CATEGORY_LABEL[cat]} e já gastou ${brl(spent)} este mês (${brl(spent - limit)} acima).`,
         category: 'spending',
         priority: 'high',
       })
@@ -99,7 +99,7 @@ export function buildCoachRecommendations(params: {
     const pct = ((growth.cur - growth.prev) / growth.prev) * 100
     add(`growth-${growth.cat}`, {
       title: `${CATEGORY_LABEL[growth.cat]} subiu ${pct.toFixed(0)}%`,
-      message: `Foram ${brl(growth.cur)} este mês contra ${brl(growth.prev)} no mês passado. Vale definir um limite para essa categoria em Controle de consumo.`,
+      message: `Foram ${brl(growth.cur)} este mês contra ${brl(growth.prev)} no mês passado. Vale definir um valor para essa categoria no Orçamento.`,
       category: 'spending',
       priority: 'medium',
     })

@@ -91,8 +91,8 @@ function AccountSelectField({
     return (
       <p className="text-xs text-muted-foreground">
         Para acompanhar o saldo de cada conta,{' '}
-        <Link href="/dashboard/contas" className="font-medium text-primary underline-offset-2 hover:underline">
-          cadastre suas contas em Contas
+        <Link href="/dashboard/patrimonio" className="font-medium text-primary underline-offset-2 hover:underline">
+          cadastre suas contas em Patrimônio
         </Link>{' '}
         e vincule as transações a elas.
       </p>

@@ -95,6 +95,48 @@ export const BUDGET_TEMPLATE: BudgetGroupDefinition[] = [
 /** Ids das linhas atuais (usado para descartar valores de linhas antigas na migração). */
 export const BUDGET_LINE_IDS = new Set(BUDGET_TEMPLATE.flatMap((g) => g.lines.map((l) => l.id)))
 
+/** Linhas de despesa ligadas a uma única categoria (o "limite" de cada categoria). */
+function categoryExpenseLines(): { id: string; category: TransactionCategory; defaultBudgeted: number }[] {
+  return BUDGET_TEMPLATE.flatMap((g) => g.lines).flatMap((l) =>
+    l.metric.type === 'expense_sum'
+      ? [{ id: l.id, category: l.metric.category, defaultBudgeted: l.defaultBudgeted }]
+      : [],
+  )
+}
+
+/**
+ * O valor orçado de cada categoria de despesa funciona como limite mensal: é o que o Coach
+ * e a análise de IA comparam com o gasto do mês. Categorias sem valor orçado ficam de fora.
+ */
+export function budgetLimitsByCategory(
+  overrides: Record<string, number>,
+): Partial<Record<TransactionCategory, number>> {
+  const out: Partial<Record<TransactionCategory, number>> = {}
+  for (const line of categoryExpenseLines()) {
+    const value = overrides[line.id] ?? line.defaultBudgeted
+    if (Number.isFinite(value) && value > 0) out[line.category] = value
+  }
+  return out
+}
+
+/**
+ * Migração da antiga tela "Controle de consumo": cada limite por categoria vira o valor orçado
+ * da linha correspondente, mas só quando essa linha ainda não tem valor (o Orçamento prevalece).
+ */
+export function mergeCategoryLimitsIntoBudget(
+  limits: Partial<Record<TransactionCategory, number>>,
+  overrides: Record<string, number>,
+): Record<string, number> {
+  const next = { ...overrides }
+  for (const line of categoryExpenseLines()) {
+    const limit = limits[line.category]
+    if (typeof limit !== 'number' || !Number.isFinite(limit) || limit <= 0) continue
+    if ((next[line.id] ?? 0) > 0) continue
+    next[line.id] = limit
+  }
+  return next
+}
+
 /** @deprecated usar BUDGET_TEMPLATE */
 export type BudgetLineItem = {
   id: string

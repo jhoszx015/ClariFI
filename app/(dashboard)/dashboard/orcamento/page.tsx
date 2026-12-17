@@ -115,7 +115,7 @@ export default function OrcamentoPage() {
           </div>
           <div>
             <h1 className="font-display tracking-[-0.015em] text-3xl font-normal">Orçamento</h1>
-            <p className="text-sm text-muted-foreground">Plano mensal por blocos</p>
+            <p className="text-sm text-muted-foreground">Quanto você pretende gastar em cada categoria no mês</p>
           </div>
         </div>
         <Button
@@ -173,6 +173,11 @@ export default function OrcamentoPage() {
           das transações do mês em cada categoria.
         </div>
       )}
+
+      <p className="text-xs text-muted-foreground">
+        O valor orçado de cada despesa também é o limite da categoria: as Recomendações avisam quando o gasto
+        do mês passa dele.
+      </p>
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
         <div className="space-y-1">

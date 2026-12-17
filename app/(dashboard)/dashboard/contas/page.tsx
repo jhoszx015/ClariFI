@@ -1,5 +1,6 @@
-import { ContasMonarchView } from '@/components/clarifi/contas-monarch-view'
+import { redirect } from 'next/navigation'
 
-export default function ContasPage() {
-  return <ContasMonarchView />
+/** Rota antiga: Contas e Investimentos viraram a aba Patrimônio. */
+export default function ContasRedirectPage() {
+  redirect('/dashboard/patrimonio')
 }

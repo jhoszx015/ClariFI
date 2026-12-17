@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { BUDGET_LINE_IDS, BUDGET_TEMPLATE, metricActual } from '@/lib/data/budget-monarch'
+import {
+  BUDGET_LINE_IDS,
+  BUDGET_TEMPLATE,
+  budgetLimitsByCategory,
+  mergeCategoryLimitsIntoBudget,
+  metricActual,
+} from '@/lib/data/budget-monarch'
 import { tx } from '@/tests/factories'
 
 describe('BUDGET_TEMPLATE', () => {
@@ -41,5 +47,28 @@ describe('BUDGET_TEMPLATE', () => {
   it('ids únicos', () => {
     const ids = BUDGET_TEMPLATE.flatMap((g) => g.lines.map((l) => l.id))
     expect(BUDGET_LINE_IDS.size).toBe(ids.length)
+  })
+})
+
+describe('limites por categoria vindos do Orçamento', () => {
+  it('usa o valor orçado das linhas de despesa e ignora as vazias e as de renda', () => {
+    expect(budgetLimitsByCategory({})).toEqual({})
+    expect(budgetLimitsByCategory({ v3: 300, 'c-moradia': 1800, v1: 0, 'r-salario': 5000 })).toEqual({
+      lazer: 300,
+      moradia: 1800,
+    })
+  })
+
+  it('migra limites antigos só para linhas ainda vazias', () => {
+    const merged = mergeCategoryLimitsIntoBudget(
+      { lazer: 250, alimentacao: 900, transporte: -10 },
+      { v1: 1200, 'c-moradia': 1800 },
+    )
+    expect(merged).toEqual({ v1: 1200, 'c-moradia': 1800, v3: 250 })
+  })
+
+  it('sem limites antigos, mantém o orçamento como estava', () => {
+    const overrides = { v2: 400 }
+    expect(mergeCategoryLimitsIntoBudget({}, overrides)).toEqual(overrides)
   })
 })

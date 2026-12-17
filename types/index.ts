@@ -319,17 +319,6 @@ export interface BankConnection {
   balance: number
 }
 
-// Consumption Control Types
-export interface ConsumptionRestriction {
-  id: string
-  name: string
-  category: 'shopping' | 'food' | 'entertainment' | 'travel' | 'custom'
-  isBlocked: boolean
-  blockedTimes?: {
-    start: string
-    end: string
-  }
-}
 
 // Dashboard Summary Types
 export interface DashboardSummary {

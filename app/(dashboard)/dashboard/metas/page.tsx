@@ -78,6 +78,7 @@ const goalIcons: Record<GoalCategory, React.ComponentType<{ className?: string }
 
 export default function GoalsPage() {
   const goals = useFinanceStore((state) => state.goals)
+  const householdEnabled = useFinanceStore((state) => state.householdEnabled)
   const addGoal = useFinanceStore((state) => state.addGoal)
   const contributeToGoal = useFinanceStore((state) => state.contributeToGoal)
   const deleteGoal = useFinanceStore((state) => state.deleteGoal)
@@ -224,18 +225,20 @@ export default function GoalsPage() {
                   }
                 />
               </div>
-              <div className="flex items-center gap-2 pt-2">
-                <Checkbox
-                  id="hh-goal"
-                  checked={newGoal.isHouseholdGoal}
-                  onCheckedChange={(c) =>
-                    setNewGoal({ ...newGoal, isHouseholdGoal: c === true })
-                  }
-                />
-                <Label htmlFor="hh-goal" className="text-sm font-normal leading-snug cursor-pointer">
-                  Meta compartilhada (casal/família) — aparece no painel Finanças em conjunto
-                </Label>
-              </div>
+              {householdEnabled && (
+                <div className="flex items-center gap-2 pt-2">
+                  <Checkbox
+                    id="hh-goal"
+                    checked={newGoal.isHouseholdGoal}
+                    onCheckedChange={(c) =>
+                      setNewGoal({ ...newGoal, isHouseholdGoal: c === true })
+                    }
+                  />
+                  <Label htmlFor="hh-goal" className="text-sm font-normal leading-snug cursor-pointer">
+                    Meta compartilhada (casal/família) — aparece em Finanças em conjunto
+                  </Label>
+                </div>
+              )}
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setIsAddModalOpen(false)}>

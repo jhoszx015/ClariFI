@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { DashboardPanelBack } from '@/components/clarifi/dashboard-panel-back'
+import { OpenFinanceNotice } from '@/components/clarifi/open-finance-notice'
 import { useFinanceStore } from '@/lib/store/finance-store'
 import { listLinkableAccounts } from '@/lib/store/net-worth'
 import { decodeStatement } from '@/lib/import/parse-helpers'
@@ -425,6 +426,8 @@ export default function ImportStatementPage() {
           Nenhum lançamento válido com as colunas escolhidas. Confira a data e o valor.
         </p>
       )}
+
+      <OpenFinanceNotice />
     </div>
   )
 }

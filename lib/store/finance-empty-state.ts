@@ -28,10 +28,6 @@ export type EmptyFinanceDataFields = {
   alerts: []
   recommendations: []
   bankConnections: []
-  restrictions: []
-  focusModeEnabled: false
-  purchaseDelayRuleEnabled: false
-  categoryLimits: Record<string, never>
   householdEnabled: false
   householdName: string
   householdMembers: HouseholdMember[]
@@ -55,10 +51,6 @@ export function createEmptyFinanceDataFields(): EmptyFinanceDataFields {
     alerts: [],
     recommendations: [],
     bankConnections: [],
-    restrictions: [],
-    focusModeEnabled: false,
-    purchaseDelayRuleEnabled: false,
-    categoryLimits: {},
     householdEnabled: false,
     householdName: 'Finanças em conjunto',
     householdMembers: createDefaultHouseholdMembers(),

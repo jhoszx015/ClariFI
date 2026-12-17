@@ -61,9 +61,9 @@ export default function CoachPage() {
       <DashboardPanelBack />
       {/* Header */}
       <div>
-        <h1 className="font-display tracking-[-0.015em] text-3xl font-normal text-foreground md:text-4xl">Coach Financeiro</h1>
+        <h1 className="font-display tracking-[-0.015em] text-3xl font-normal text-foreground md:text-4xl">Recomendações</h1>
         <p className="text-muted-foreground">
-          Recomendações inteligentes baseadas no seu comportamento financeiro
+          Sugestões calculadas a partir das suas transações, do orçamento e das metas deste mês.
         </p>
       </div>
 
@@ -74,7 +74,7 @@ export default function CoachPage() {
             <div className="flex gap-3">
               <AlertTriangle className="h-8 w-8 shrink-0 text-primary" />
               <div>
-                <p className="font-medium">Personalize o coach</p>
+                <p className="font-medium">Personalize as recomendações</p>
                 <p className="text-sm text-muted-foreground">
                   Quanto mais dados você registrar, melhores ficam alertas e sugestões. Use o{' '}
                   <span className="font-medium text-foreground">Assistente de IA</span> só para tirar dúvidas em
@@ -141,103 +141,6 @@ export default function CoachPage() {
           </CardContent>
         </Card>
       </div>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-amber-600" />
-              <CardTitle>Entradas e saídas</CardTitle>
-            </div>
-            <CardDescription>Notificações das transações registradas</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {transactionAlerts.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Sem notificações registradas.</p>
-            ) : (
-              transactionAlerts.slice(0, 5).map((a) => (
-                <div key={a.id} className="rounded-lg border border-border/50 bg-muted/20 p-3 text-sm">
-                  <p className="font-medium text-foreground">{a.title}</p>
-                </div>
-              ))
-            )}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <CheckCircle className="h-5 w-5 text-primary" />
-              <CardTitle>Plano de ação (7 dias)</CardTitle>
-            </div>
-            <CardDescription>Passos práticos a partir das recomendações ativas</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ol className="list-decimal space-y-2 pl-4 text-sm text-muted-foreground">
-              {activeRecommendations.slice(0, 4).map((r, idx) => (
-                <li key={r.id}>
-                  <span className="font-medium text-foreground">
-                    {idx + 1}. {r.title}
-                  </span>
-                  {' — '}
-                  {r.message}
-                </li>
-              ))}
-              {activeRecommendations.length === 0 && (
-                <li className="list-none pl-0 text-muted-foreground">Nenhuma recomendação pendente.</li>
-              )}
-            </ol>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <Lightbulb className="h-5 w-5 text-primary" />
-            <CardTitle>Hábitos em foco</CardTitle>
-          </div>
-          <CardDescription>Comportamentos que sustentam o resultado financeiro</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-3 sm:grid-cols-2">
-          {[
-            'Registrar gastos no mesmo dia em que acontecem.',
-            'Revisar o orçamento uma vez por semana (15 minutos).',
-            'Separar “desejo” de “preciso” antes de usar o cartão.',
-            'Manter a reserva fora do fluxo do dia a dia.',
-          ].map((h) => (
-            <div key={h} className="rounded-lg border border-border/50 bg-background/80 p-3 text-sm text-foreground">
-              {h}
-            </div>
-          ))}
-        </CardContent>
-      </Card>
-
-      {/* Profile-based Insights */}
-      {hasProfile && (
-        <Card className="bg-gradient-to-br from-primary/5 to-secondary/5">
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <Brain className="h-5 w-5 text-primary" />
-              <CardTitle>Insights do seu Perfil</CardTitle>
-            </div>
-            <CardDescription>
-              Baseado no seu perfil {profile.type}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="rounded-lg border border-border/50 bg-background p-4">
-                <h4 className="font-medium">Seu ponto forte</h4>
-                <p className="mt-1 text-sm text-muted-foreground">{profile.strengths[0]}</p>
-              </div>
-              <div className="rounded-lg border border-border/50 bg-background p-4">
-                <h4 className="font-medium">Foco de melhoria</h4>
-                <p className="mt-1 text-sm text-muted-foreground">{profile.risks[0]}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
 
       {/* Active Recommendations */}
       <Card>
@@ -337,6 +240,28 @@ export default function CoachPage() {
           </CardContent>
         </Card>
       )}
+
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <Lightbulb className="h-5 w-5 text-primary" />
+            <CardTitle>Hábitos em foco</CardTitle>
+          </div>
+          <CardDescription>Comportamentos que sustentam o resultado financeiro</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-3 sm:grid-cols-2">
+          {[
+            'Registrar gastos no mesmo dia em que acontecem.',
+            'Revisar o orçamento uma vez por semana (15 minutos).',
+            'Separar “desejo” de “preciso” antes de usar o cartão.',
+            'Manter a reserva fora do fluxo do dia a dia.',
+          ].map((h) => (
+            <div key={h} className="rounded-lg border border-border/50 bg-background/80 p-3 text-sm text-foreground">
+              {h}
+            </div>
+          ))}
+        </CardContent>
+      </Card>
 
       {/* Tips Section */}
       <Card>

@@ -3,14 +3,10 @@ import {
   LayoutDashboard,
   Receipt,
   Sparkles,
-  Building2,
   Landmark,
-  Bot,
   Target,
   Brain,
   Users,
-  Shield,
-  TrendingUp,
   PieChart,
   CreditCard,
 } from 'lucide-react'
@@ -22,6 +18,8 @@ export type SidebarNavItemDef = {
   href: string
   icon: LucideIcon
   behavior?: SidebarNavBehavior
+  /** Só aparece com o modo casal/família ligado (Perfil → Preferências). */
+  requiresHousehold?: boolean
 }
 
 export type SidebarNavGroupDef = {
@@ -30,10 +28,14 @@ export type SidebarNavGroupDef = {
   items: SidebarNavItemDef[]
 }
 
-/** Fonte única para o menu lateral e o catálogo de atalhos do painel. */
+/**
+ * Fonte única para o menu lateral e o catálogo de atalhos do painel.
+ * O Assistente de IA fica no botão flutuante, Importar extrato dentro de Transações,
+ * e Perfil/Preferências no menu da conta, no rodapé do menu lateral.
+ */
 export const DASHBOARD_SIDEBAR_MENU: SidebarNavGroupDef[] = [
   {
-    id: 'overview',
+    id: 'principal',
     title: 'Principal',
     items: [
       { title: 'Painel', href: '/dashboard', icon: LayoutDashboard },
@@ -42,36 +44,34 @@ export const DASHBOARD_SIDEBAR_MENU: SidebarNavGroupDef[] = [
     ],
   },
   {
-    id: 'planning',
-    title: 'Finanças',
+    id: 'dinheiro',
+    title: 'Seu dinheiro',
     items: [
+      { title: 'Patrimônio', href: '/dashboard/patrimonio', icon: Landmark },
       { title: 'Cartão de crédito', href: '/dashboard/cartao', icon: CreditCard },
-      { title: 'Contas', href: '/dashboard/contas', icon: Landmark },
       { title: 'Metas', href: '/dashboard/metas', icon: Target },
-      { title: 'Investimentos', href: '/dashboard/investimentos', icon: TrendingUp },
-    ],
-  },
-  {
-    id: 'people-habits',
-    title: 'Inteligência',
-    items: [
-      { title: 'Diagnóstico', href: '/dashboard/diagnostico', icon: Brain },
-      { title: 'Coach financeiro', href: '/dashboard/coach', icon: Sparkles },
       {
-        title: 'Assistente de IA',
-        href: '/dashboard/assistente-ia',
-        icon: Bot,
-        behavior: 'open-ai-assistant',
+        title: 'Finanças em conjunto',
+        href: '/dashboard/compartilhado',
+        icon: Users,
+        requiresHousehold: true,
       },
     ],
   },
   {
-    id: 'integrations',
-    title: 'Mais',
+    id: 'comportamento',
+    title: 'Comportamento',
     items: [
-      { title: 'Controle de consumo', href: '/dashboard/controle', icon: Shield },
-      { title: 'Finanças em conjunto', href: '/dashboard/compartilhado', icon: Users },
-      { title: 'Conexão bancária', href: '/dashboard/conexao-bancaria', icon: Building2 },
+      { title: 'Diagnóstico', href: '/dashboard/diagnostico', icon: Brain },
+      { title: 'Recomendações', href: '/dashboard/coach', icon: Sparkles },
     ],
   },
 ]
+
+/** Menu visível para a conta: esconde o que depende do modo casal/família quando ele está desligado. */
+export function visibleSidebarMenu(householdEnabled: boolean): SidebarNavGroupDef[] {
+  return DASHBOARD_SIDEBAR_MENU.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => householdEnabled || !item.requiresHousehold),
+  })).filter((group) => group.items.length > 0)
+}

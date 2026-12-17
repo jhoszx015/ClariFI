@@ -42,7 +42,7 @@ export const DASHBOARD_TOUR_STEPS: DashboardTourStep[] = [
     id: 'sidebar',
     target: 'sidebar-nav',
     title: 'Seu mapa do app',
-    body: 'Cada item aqui é uma porta: Painel, Transações, Orçamento, Metas, Investimentos e muito mais. Um toque e você já está lá.',
+    body: 'Cada item aqui é uma porta: Painel, Transações, Orçamento, Patrimônio, Metas e Diagnóstico. Um toque e você já está lá.',
     tip: 'No celular, esse menu abre pelo ícone no topo.',
     icon: LayoutGrid,
     placement: 'right',

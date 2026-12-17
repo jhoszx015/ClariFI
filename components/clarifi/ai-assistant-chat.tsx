@@ -91,7 +91,7 @@ export function AiAssistantChat({ variant = 'page', className }: Props) {
               Assistente de IA
             </h1>
             <p className="mt-1 text-muted-foreground">
-              Chat para dúvidas rápidas — separado do Coach financeiro, que é automático e baseado nos seus dados.
+              Chat para dúvidas rápidas — separado das Recomendações, que são automáticas e baseadas nos seus dados.
             </p>
           </div>
           <Button type="button" variant="outline" size="sm" className="shrink-0 gap-2" onClick={startNewChat}>

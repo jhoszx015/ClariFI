@@ -48,25 +48,30 @@ Sem a chave, o app funciona normalmente e o assistente mostra "em configuração
 - Os dados financeiros de cada conta ficam separados na chave `clarifi:data:<id do usuário>`.
 - Conta de demonstração já cadastrada: `maria@email.com` / `123456` (começa sem dados). Para testar do zero, use **Cadastre-se**.
 
+## Navegação
+
+O menu lateral tem três grupos: **Principal** (Painel, Transações, Orçamento), **Seu dinheiro** (Patrimônio, Cartão de crédito, Metas e, com o modo casal/família ligado, Finanças em conjunto) e **Comportamento** (Diagnóstico, Recomendações). O Assistente de IA fica no botão flutuante; Perfil e Preferências, no menu da conta. Rotas antigas (`/dashboard/contas`, `/investimentos`, `/controle`, `/conexao-bancaria`, `/planejamento`) redirecionam para o lugar novo.
+
 ## Saldo e patrimônio
 
-Dashboard, Contas e Investimentos usam a mesma regra (`lib/store/net-worth.ts`):
+Painel e Patrimônio usam a mesma regra (`lib/store/net-worth.ts`):
 
 - Contas de **Dinheiro e conta corrente** guardam um **saldo inicial**. O saldo atual é esse valor mais as receitas e menos as despesas vinculadas à conta (campo **Conta** ao lançar ou editar uma transação).
-- Investimentos, veículos, imóveis e dívidas valem o valor informado em Contas.
+- Investimentos, veículos, imóveis e dívidas valem o valor informado em Patrimônio.
 - Transações sem conta vinculada, inclusive as de cartão de crédito, entram num total à parte que também conta no patrimônio. Quem só registra transações vê o mesmo saldo de antes.
 - **Lançamentos recorrentes** ("Repetir todo mês" em Nova transação) são criados quando a data chega, no mesmo dia de cada mês. Um lançamento recorrente excluído não volta; pausar não cria os meses parados.
-- O **Orçamento** começa vazio: o usuário define os valores, e o realizado vem das transações de cada categoria.
+- O **Orçamento** começa vazio: o usuário define os valores, e o realizado vem das transações de cada categoria. O valor orçado de cada despesa é também o limite da categoria usado pelas Recomendações e pela análise com IA.
+- Em **Patrimônio**, a seção Investimentos mostra só o que foi registrado: a distribuição entre as aplicações cadastradas e os aportes (despesas na categoria Investimentos). A calculadora de juros compostos é marcada como simulação.
 
 ## Inteligência financeira
 
 - **Detector de possível impulso** (`lib/analytics/impulse-detector.ts`): só avalia com pelo menos 10 despesas registradas, compara cada compra com o padrão da própria pessoa (média da categoria, despesa típica, peso nas receitas do mês, horário) e guarda o motivo de cada ponto. A tela fala em "possível impulso" e mostra "Por que este sinal?".
-- **Análise do mês com IA** (Coach): a pessoa vê exatamente o que será enviado e autoriza cada envio. O resumo (`lib/ai/coach-summary.ts`) leva só totais por categoria, taxa de poupança, limites, progresso das metas e quantidade de sinais. Não leva descrições, nomes de metas ou de contas, nome nem e-mail. O servidor (`/api/coach`) rejeita qualquer campo fora desse formato. Cada envio fica registrado no navegador, com o conteúdo exato, e pode ser apagado.
+- **Análise do mês com IA** (Recomendações): a pessoa vê exatamente o que será enviado e autoriza cada envio. O resumo (`lib/ai/coach-summary.ts`) leva só totais por categoria, taxa de poupança, limites, progresso das metas e quantidade de sinais. Não leva descrições, nomes de metas ou de contas, nome nem e-mail. O servidor (`/api/coach`) rejeita qualquer campo fora desse formato. Cada envio fica registrado no navegador, com o conteúdo exato, e pode ser apagado.
 - A IA é instruída a usar só os números recebidos, falar em hipóteses e não recomendar investimentos. A resposta aparece com aviso de que não é aconselhamento financeiro.
 
 ## Importação de extratos
 
-Em **Importar extrato** (`/dashboard/importar`, também em Transações e Conexão bancária) dá para trazer lançamentos de um arquivo OFX ou CSV exportado pelo banco.
+Em **Importar extrato** (`/dashboard/importar`, a partir de Transações ou de um atalho do painel) dá para trazer lançamentos de um arquivo OFX ou CSV exportado pelo banco.
 
 - O arquivo é lido só no navegador (`lib/import`); nada é enviado a servidores.
 - OFX 1.x (SGML) e 2.x (XML), inclusive em Windows-1252. Extratos de cartão entram como compras no cartão.
@@ -78,14 +83,14 @@ Em **Importar extrato** (`/dashboard/importar`, também em Transações e Conex�
 
 | Recurso | Situação |
 | --- | --- |
-| Transações, recorrências, metas, contas, orçamento, cartão, controle de consumo, diagnóstico | funcionam com dados digitados pelo usuário |
-| Coach e alertas | regras calculadas sobre os dados do usuário |
+| Transações, recorrências, metas, patrimônio, orçamento, cartão, diagnóstico | funcionam com dados digitados pelo usuário |
+| Recomendações e alertas | regras calculadas sobre os dados do usuário |
 | Sinal de possível impulso | detector com histórico mínimo e explicação de cada fator (ver abaixo) |
-| Análise do mês com IA (Coach) | opcional; envia só um resumo agregado, com consentimento a cada envio |
+| Análise do mês com IA (Recomendações) | opcional; envia só um resumo agregado, com consentimento a cada envio |
 | Assistente de IA | funciona quando `ANTHROPIC_API_KEY` está configurada; não recebe os dados da conta |
-| Histórico de investimentos | **ilustrativo** (o valor atual vem de Contas; a evolução não é real) |
+| Histórico de rentabilidade dos investimentos | **não existe**: o ClariFI não mostra evolução nem rentabilidade, só valores cadastrados e aportes |
 | Importação de extratos OFX/CSV | **real**, processada no navegador |
-| Conexão bancária / Open Finance | **não disponível** ("Em breve") |
+| Conexão bancária / Open Finance | **não disponível** ("Em breve", aviso em Importar extrato) |
 
 ## Estrutura
 

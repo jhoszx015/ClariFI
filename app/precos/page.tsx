@@ -14,7 +14,7 @@ const plans = [
       'Transações manuais ilimitadas',
       'Diagnóstico financeiro',
       'Metas e orçamento',
-      'Coach financeiro básico',
+      'Recomendações a partir dos seus dados',
     ],
     cta: 'Começar grátis',
     href: '/cadastro',

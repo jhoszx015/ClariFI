@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { useFinanceStore } from '@/lib/store/finance-store'
+import { budgetLimitsByCategory } from '@/lib/data/budget-monarch'
 import {
   buildCoachSummary,
   COACH_MIN_MONTH_TRANSACTIONS,
@@ -98,14 +99,14 @@ function SummaryPreview({ summary }: { summary: CoachSummary }) {
 export function CoachAiAnalysis() {
   const transactions = useFinanceStore((s) => s.transactions)
   const goals = useFinanceStore((s) => s.goals)
-  const categoryLimits = useFinanceStore((s) => s.categoryLimits)
+  const budget = useFinanceStore((s) => s.budgetBudgetedByLineId)
   const aiShareLog = useFinanceStore((s) => s.aiShareLog)
   const addAiShareLogEntry = useFinanceStore((s) => s.addAiShareLogEntry)
   const clearAiShareLog = useFinanceStore((s) => s.clearAiShareLog)
 
   const summary = useMemo(
-    () => buildCoachSummary({ transactions, goals, categoryLimits }),
-    [transactions, goals, categoryLimits],
+    () => buildCoachSummary({ transactions, goals, categoryLimits: budgetLimitsByCategory(budget) }),
+    [transactions, goals, budget],
   )
   const enoughData = summary.transacoesNoMes >= COACH_MIN_MONTH_TRANSACTIONS
   const unavailable = useAiAvailability() === 'unavailable'

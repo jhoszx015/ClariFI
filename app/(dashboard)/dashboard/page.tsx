@@ -462,7 +462,7 @@ export default function DashboardPage() {
           <CardHeader>
             <div className="flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-primary" />
-              <CardTitle className="font-display text-xl font-normal tracking-[-0.01em]">Coach Financeiro</CardTitle>
+              <CardTitle className="font-display text-xl font-normal tracking-[-0.01em]">Recomendações</CardTitle>
             </div>
             <CardDescription>Recomendações personalizadas para você</CardDescription>
           </CardHeader>

@@ -14,7 +14,7 @@ export const DASHBOARD_BLOCKS = [
   { id: 'goals', label: 'Metas', description: 'Progresso das suas metas', size: 'half', resizable: true },
   { id: 'transactions', label: 'Transações recentes', description: 'Suas últimas movimentações', size: 'half', resizable: true },
   { id: 'alerts', label: 'Alertas', description: 'Entradas e saídas registradas recentemente', size: 'half', resizable: true },
-  { id: 'coach', label: 'Coach financeiro', description: 'Recomendação de maior prioridade', size: 'half', resizable: true },
+  { id: 'coach', label: 'Recomendações', description: 'Recomendação de maior prioridade', size: 'half', resizable: true },
 ] as const
 
 export type DashboardBlockId = (typeof DASHBOARD_BLOCKS)[number]['id']

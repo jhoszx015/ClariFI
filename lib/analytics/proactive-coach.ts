@@ -35,9 +35,9 @@ export function buildProactiveCoachMessages(params: {
       id: id('delivery'),
       tone: 'info',
       title: 'Delivery nesta semana',
-      body: 'Você gastou mais com padrões tipo delivery/alimentação fora. Quer revisar sua meta ou limite de lazer?',
-      ctaLabel: 'Ver controle',
-      href: '/dashboard/controle',
+      body: 'Você gastou mais com padrões tipo delivery/alimentação fora. Quer revisar sua meta ou o valor orçado de alimentação?',
+      ctaLabel: 'Ver orçamento',
+      href: '/dashboard/orcamento',
     })
   }
 
@@ -82,8 +82,8 @@ export function buildProactiveCoachMessages(params: {
       tone: 'danger',
       title: 'Ritmo atual é arriscado',
       body: 'A projeção de saldo no fim do mês ficou negativa. Revise gastos fixos e categorias que cresceram.',
-      ctaLabel: 'Investimentos',
-      href: '/dashboard/investimentos',
+      ctaLabel: 'Ver orçamento',
+      href: '/dashboard/orcamento',
     })
   }
 
@@ -99,8 +99,8 @@ export function buildProactiveCoachMessages(params: {
       id: id('impulse'),
       tone: 'warning',
       title: 'Comportamento mais impulsivo hoje',
-      body: 'Seu padrão recente de gastos sugere mais impulsividade. Revise categorias e use o coach antes da próxima compra média.',
-      ctaLabel: 'Coach',
+      body: 'Seu padrão recente de gastos sugere mais impulsividade. Revise categorias e veja as recomendações antes da próxima compra média.',
+      ctaLabel: 'Recomendações',
       href: '/dashboard/coach',
     })
   }

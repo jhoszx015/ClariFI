@@ -40,7 +40,7 @@ const TABS: Tab[] = [
     id: 'patrimony',
     label: 'Patrimônio',
     chartTitle: 'Patrimônio no fim de cada mês',
-    caption: 'Pela mesma regra da tela Contas. Bens sem histórico entram com o valor atual.',
+    caption: 'Pela mesma regra da tela Patrimônio. Bens sem histórico entram com o valor atual.',
   },
   {
     id: 'income',
