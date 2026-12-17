@@ -271,11 +271,15 @@ html.auth-shell body {
 }
 
 
-/* Tour guiado — animações leves (CSS only, GPU-friendly) */
+/* Tutorial do painel — escurecimento, destaque e cartão (CSS leve; posição calculada em JS) */
 .dashboard-tour-root {
   contain: layout style;
-  --dashboard-tour-scrim: 0.52;
-  --dashboard-tour-scrim-intro: 0.55;
+  --dashboard-tour-scrim: 0.55;
+}
+
+/* No tema escuro o painel já é escuro: o véu precisa ser mais denso para o destaque saltar. */
+.dark .dashboard-tour-root {
+  --dashboard-tour-scrim: 0.7;
 }
 
 html.dashboard-tour-active .scroll-area-hint {
@@ -287,18 +291,12 @@ html.dashboard-tour-active .scroll-area-hint {
 }
 
 .dashboard-tour-backdrop--intro {
-  background: rgba(0, 0, 0, var(--dashboard-tour-scrim-intro));
+  background: rgba(0, 0, 0, var(--dashboard-tour-scrim));
   backdrop-filter: blur(2px);
-}
-
-.dashboard-tour-backdrop--finish {
-  background: rgba(0, 0, 0, 0.42);
-  backdrop-filter: blur(1px);
 }
 
 .dashboard-tour-backdrop--loading {
   background: rgba(0, 0, 0, var(--dashboard-tour-scrim));
-  backdrop-filter: blur(1px);
 }
 
 .dashboard-tour-scrim-fill {
@@ -309,61 +307,36 @@ html.dashboard-tour-active .scroll-area-hint {
   position: fixed;
   z-index: 262;
   box-sizing: border-box;
-  border-radius: 10px;
+  border-radius: 12px;
   pointer-events: none;
-  background: transparent;
-  border: 2px solid color-mix(in oklch, var(--primary) 82%, transparent);
-  will-change: top, left, width, height;
+  border: 2px solid color-mix(in oklch, var(--primary) 85%, transparent);
 }
 
-.dashboard-tour--motion .dashboard-tour-card {
+/* Passo prático: o contorno pulsa de leve até a pessoa fazer a ação */
+.dashboard-tour-cutout-ring[data-action='waiting'] {
+  animation: dashboard-tour-ring-pulse 1.8s ease-in-out infinite;
+}
+
+.dashboard-tour-action-dot {
+  animation: dashboard-tour-dot 1.8s ease-in-out infinite;
+}
+
+.dashboard-tour--motion .dashboard-tour-card--sheet {
   transition:
-    top 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    left 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.dashboard-tour--reduced .dashboard-tour-card {
-  transition: none !important;
+    top 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    left 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dashboard-tour-card {
-  opacity: 1;
   box-shadow:
     0 24px 48px -12px rgba(0, 0, 0, 0.35),
     0 0 0 1px color-mix(in oklch, var(--border) 80%, transparent);
-}
-
-.dashboard-tour-card--sheet {
-  overflow: visible;
-  max-height: none;
-  box-shadow:
-    0 -8px 32px -8px rgba(0, 0, 0, 0.28),
-    0 24px 48px -12px rgba(0, 0, 0, 0.35),
-    0 0 0 1px color-mix(in oklch, var(--border) 80%, transparent);
+  animation: dashboard-tour-body-in 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .dashboard-tour-card-body {
-  animation: dashboard-tour-body-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.dashboard-tour-card-body--step {
-  animation: dashboard-tour-step-change 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes dashboard-tour-step-change {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 6px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-.dashboard-tour-progress {
-  transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: dashboard-tour-body-in 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes dashboard-tour-fade-in {
@@ -386,26 +359,33 @@ html.dashboard-tour-active .scroll-area-hint {
   }
 }
 
+@keyframes dashboard-tour-ring-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in oklch, var(--primary) 0%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in oklch, var(--primary) 22%, transparent);
+  }
+}
+
+@keyframes dashboard-tour-dot {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
 .dashboard-tour--reduced .dashboard-tour-cutout-ring,
+.dashboard-tour--reduced .dashboard-tour-action-dot,
 .dashboard-tour--reduced .dashboard-tour-card,
-.dashboard-tour--reduced .dashboard-tour-progress,
 .dashboard-tour--reduced .dashboard-tour-card-body,
-.dashboard-tour--reduced .dashboard-tour-card-body--step,
 .dashboard-tour--reduced .dashboard-tour-backdrop {
   animation: none !important;
   transition: none !important;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dashboard-tour-cutout-ring,
-  .dashboard-tour-card,
-  .dashboard-tour-progress,
-  .dashboard-tour-card-body,
-  .dashboard-tour-card-body--step,
-  .dashboard-tour-backdrop {
-    animation: none !important;
-    transition: none !important;
-  }
 }
 
 /* —— Fundo: papel milimetrado do registrador —— */

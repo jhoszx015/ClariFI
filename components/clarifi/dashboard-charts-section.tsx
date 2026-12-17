@@ -109,7 +109,7 @@ export function DashboardChartsSection({
   }
 
   return (
-    <Card data-tour="dashboard-charts">
+    <Card>
       <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <CardTitle className="font-display text-xl font-normal tracking-[-0.01em]">Despesas por categoria</CardTitle>

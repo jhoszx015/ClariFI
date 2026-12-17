@@ -41,6 +41,8 @@ import { User, LogOut, Bell, ChevronUp, SlidersHorizontal } from 'lucide-react'
 import { Spinner } from '@/components/ui/spinner'
 import { WelcomeOnboarding } from '@/components/clarifi/welcome-onboarding'
 import { ProfileRevealScreen } from '@/components/clarifi/profile-reveal-screen'
+import { DashboardProductTour } from '@/components/clarifi/dashboard-product-tour'
+import { useTutorialStore } from '@/lib/store/tutorial-store'
 import { AiAssistantProvider } from '@/components/clarifi/ai-assistant-context'
 import { AiAssistantPanel } from '@/components/clarifi/ai-assistant-panel'
 import { visibleSidebarMenu } from '@/lib/nav/dashboard-sidebar-menu'
@@ -68,6 +70,9 @@ export default function DashboardLayout({
   const hasHydrated = useAuthStore((state) => state.hasHydrated)
   const logout = useAuthStore((state) => state.logout)
   const completeWelcomeTour = useAuthStore((state) => state.completeWelcomeTour)
+  const completeDashboardTour = useAuthStore((state) => state.completeDashboardTour)
+  const tutorialReplay = useTutorialStore((state) => state.replay)
+  const clearTutorialReplay = useTutorialStore((state) => state.clearReplay)
   const pendingProfileReveal = useAuthStore((state) => state.pendingProfileReveal)
   const dismissProfileReveal = useAuthStore((state) => state.dismissProfileReveal)
   const financeHydrated = useFinanceStore((state) => state.financeHydrated)
@@ -281,10 +286,7 @@ export default function DashboardLayout({
           <span className="dash-scroll-progress" aria-hidden />
           <SidebarToggleButton />
           <div className="flex-1" />
-          <div
-            data-tour="header-actions"
-            className="flex h-9 shrink-0 items-center gap-1 sm:gap-1.5"
-          >
+          <div className="flex h-9 shrink-0 items-center gap-1 sm:gap-1.5">
           <ThemeSwitcher />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -353,6 +355,15 @@ export default function DashboardLayout({
       </SidebarInset>
     </SidebarProvider>
       <AiAssistantPanel />
+      {user.dashboardTourCompleted !== true || tutorialReplay ? (
+        <DashboardProductTour
+          userName={user.name}
+          onComplete={() => {
+            completeDashboardTour()
+            clearTutorialReplay()
+          }}
+        />
+      ) : null}
     </AiAssistantProvider>
   )
 }

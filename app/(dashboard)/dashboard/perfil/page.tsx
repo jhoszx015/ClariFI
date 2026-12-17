@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, Camera, Mail, User, Trash2, Palette } from 'lucide-react'
+import { ArrowLeft, Camera, Mail, User, Trash2, Palette, Compass } from 'lucide-react'
 
 import { EditProfileAvatarDialog } from '@/components/profile/edit-profile-avatar-dialog'
 import { UserAvatar } from '@/components/profile/user-avatar'
@@ -24,11 +24,13 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { useAuthStore } from '@/lib/store/auth-store'
+import { useTutorialStore } from '@/lib/store/tutorial-store'
 import { toast } from 'sonner'
 
 export default function PerfilPage() {
   const router = useRouter()
   const { user, closeAccount, updateUserInfo } = useAuthStore()
+  const requestTutorial = useTutorialStore((state) => state.requestReplay)
   const [avatarDialogOpen, setAvatarDialogOpen] = useState(false)
   const [closeOpen, setCloseOpen] = useState(false)
   const [secondsLeft, setSecondsLeft] = useState(10)
@@ -169,7 +171,7 @@ export default function PerfilPage() {
             Preferências
           </CardTitle>
           <CardDescription>
-            Aparência, sons e modo casal ou família. As escolhas ficam salvas neste aparelho.
+            Aparência, sons, tutorial e modo casal ou família. As escolhas ficam salvas neste aparelho.
           </CardDescription>
         </CardHeader>
         <CardContent className="divide-y divide-border/60">
@@ -183,8 +185,31 @@ export default function PerfilPage() {
           <div className="py-4">
             <SoundPreference />
           </div>
-          <div className="pt-4">
+          <div className="py-4">
             <HouseholdPreference />
+          </div>
+          <div className="flex items-center justify-between gap-4 pt-4">
+            <div className="flex items-start gap-3">
+              <Compass className="mt-0.5 h-4 w-4 text-muted-foreground" aria-hidden />
+              <div>
+                <p className="text-sm font-medium text-foreground">Tutorial do painel</p>
+                <p className="text-xs text-muted-foreground">
+                  Um giro de menos de um minuto pelas partes principais do ClariFI.
+                </p>
+              </div>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="shrink-0"
+              onClick={() => {
+                requestTutorial()
+                router.push('/dashboard')
+              }}
+            >
+              Rever tutorial
+            </Button>
           </div>
         </CardContent>
       </Card>

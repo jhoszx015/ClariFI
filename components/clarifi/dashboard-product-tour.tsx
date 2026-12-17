@@ -3,95 +3,141 @@
 import * as React from 'react'
 import { createPortal } from 'react-dom'
 import { usePathname } from 'next/navigation'
-import { ChevronRight, Lightbulb, Sparkle } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
+import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import {
   DASHBOARD_TOUR_FINISH,
   DASHBOARD_TOUR_INTRO,
+  DASHBOARD_TOUR_SKIPPED,
   DASHBOARD_TOUR_STEPS,
+  type DashboardTourStep,
 } from '@/lib/dashboard/dashboard-tour-steps'
 import {
   TOUR_COACH_ESTIMATE_H,
-  TOUR_CUTOUT_PAD,
-  computeBottomSheetCoachLayout,
-  computeCoachCardCutout,
-  measureCoachCardCutout,
-  measureSpotlightRect,
-  resolveTourStepLayout,
-  scrollSpotlightAboveCoach,
-  type CoachLayout,
+  clipRect,
+  computeCoachLayout,
+  lerpRect,
+  padRect,
+  spotlightScrollDelta,
   type TourRect,
+  type TourViewport,
 } from '@/lib/dashboard/dashboard-tour-layout'
 
 type DashboardProductTourProps = {
-  open: boolean
   userName?: string
+  /** Concluído ou pulado: quem chama marca o tutorial como visto. */
   onComplete: () => void
 }
 
-type TourPhase = 'intro' | 'steps' | 'finish'
+type Phase = 'intro' | 'steps' | 'finish'
 
-const STEP_TRANSITION_MS = 300
+const STEPS = DASHBOARD_TOUR_STEPS
+const TOTAL = STEPS.length
+/** Tempo do destaque deslizando de um alvo para o outro. */
+const GLIDE_MS = 360
+/** Limite para seguir um alvo que ainda está rolando até o lugar. */
+const SETTLE_MS = 1000
+/** Pausa entre a pessoa fazer a ação do passo prático e o tutorial seguir. */
+const ACTION_ADVANCE_MS = 1300
+const FIND_RETRIES = 15
 
-function queryTourTarget(selector: string): HTMLElement | null {
-  return document.querySelector<HTMLElement>(`[data-tour="${selector}"]`)
+const clock = () => performance.now()
+const easeOut = (t: number) => 1 - Math.pow(1 - t, 3)
+
+function queryTourTarget(name: string): HTMLElement | null {
+  return document.querySelector<HTMLElement>(`[data-tour="${name}"]`)
 }
 
-function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = React.useState(false)
-
-  React.useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const update = () => setReduced(mq.matches)
-    update()
-    mq.addEventListener('change', update)
-    return () => mq.removeEventListener('change', update)
-  }, [])
-
-  return reduced
+function isShown(el: HTMLElement) {
+  const r = el.getBoundingClientRect()
+  return r.width > 1 && r.height > 1
 }
 
-function useViewportSize(active: boolean) {
-  const [size, setSize] = React.useState({ w: 0, h: 0 })
+/** Alvo do passo; cai no alternativo quando o principal não está na tela (menu fechado no celular). */
+function findTarget(step: DashboardTourStep): { el: HTMLElement; fallback: boolean } | null {
+  const main = queryTourTarget(step.target)
+  if (main && isShown(main)) return { el: main, fallback: false }
+  if (step.fallbackTarget) {
+    const alt = queryTourTarget(step.fallbackTarget)
+    if (alt && isShown(alt)) return { el: alt, fallback: true }
+  }
+  return null
+}
 
-  React.useEffect(() => {
-    if (!active) return
-    const update = () => setSize({ w: window.innerWidth, h: window.innerHeight })
-    update()
-    window.addEventListener('resize', update, { passive: true })
-    return () => window.removeEventListener('resize', update)
-  }, [active])
+function viewportNow(): TourViewport {
+  return { w: window.innerWidth, h: window.innerHeight }
+}
 
-  return size
+function spotFor(el: HTMLElement, step: DashboardTourStep, vp: TourViewport): TourRect {
+  const r = el.getBoundingClientRect()
+  return clipRect(padRect({ top: r.top, left: r.left, width: r.width, height: r.height }, step.spotlightPad ?? 4), vp)
+}
+
+function sameRect(a: TourRect, b: TourRect) {
+  return (
+    Math.abs(a.top - b.top) < 0.5 &&
+    Math.abs(a.left - b.left) < 0.5 &&
+    Math.abs(a.width - b.width) < 0.5 &&
+    Math.abs(a.height - b.height) < 0.5
+  )
+}
+
+function scroller(): HTMLElement | null {
+  return document.querySelector<HTMLElement>('[data-dashboard-scroll]')
+}
+
+function tabbables(root: HTMLElement): HTMLElement[] {
+  return Array.from(
+    root.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex]'),
+  ).filter((el) => el.tabIndex >= 0 && !el.hasAttribute('disabled') && isShown(el))
+}
+
+const REDUCED_QUERY = '(prefers-reduced-motion: reduce)'
+function subscribeReduced(onChange: () => void) {
+  const mq = window.matchMedia(REDUCED_QUERY)
+  mq.addEventListener('change', onChange)
+  return () => mq.removeEventListener('change', onChange)
+}
+function subscribeResize(onChange: () => void) {
+  window.addEventListener('resize', onChange, { passive: true })
+  return () => window.removeEventListener('resize', onChange)
+}
+const subscribeNothing = () => () => {}
+
+function useReducedMotion(): boolean {
+  return React.useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(REDUCED_QUERY).matches,
+    () => false,
+  )
+}
+
+function useViewport(): TourViewport {
+  const key = React.useSyncExternalStore(
+    subscribeResize,
+    () => `${window.innerWidth}x${window.innerHeight}`,
+    () => '0x0',
+  )
+  return React.useMemo(() => {
+    const [w, h] = key.split('x').map(Number)
+    return { w, h }
+  }, [key])
 }
 
 function rectStyle(rect: TourRect): React.CSSProperties {
-  return {
-    top: rect.top,
-    left: rect.left,
-    width: rect.width,
-    height: rect.height,
-  }
+  return { top: rect.top, left: rect.left, width: rect.width, height: rect.height }
 }
 
-function TourStepScrim({
-  spotlight,
-  coachCutout,
-  viewport,
-}: {
-  spotlight: TourRect
-  coachCutout: TourRect
-  viewport: { w: number; h: number }
-}) {
-  const maskId = React.useId().replace(/:/g, '')
-
+/** Escurece a tela inteira, menos o destaque. */
+function TourScrim({ spot, viewport }: { spot: TourRect; viewport: TourViewport }) {
+  const maskId = `tour-mask-${React.useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   if (viewport.w <= 0 || viewport.h <= 0) return null
-
   return (
     <svg
-      className="dashboard-tour-scrim pointer-events-none fixed inset-0 z-[261] h-full w-full"
+      className="pointer-events-none fixed inset-0 z-[261] h-full w-full"
       viewBox={`0 0 ${viewport.w} ${viewport.h}`}
       preserveAspectRatio="none"
       aria-hidden
@@ -99,22 +145,7 @@ function TourStepScrim({
       <defs>
         <mask id={maskId}>
           <rect x={0} y={0} width={viewport.w} height={viewport.h} fill="white" />
-          <rect
-            x={spotlight.left}
-            y={spotlight.top}
-            width={spotlight.width}
-            height={spotlight.height}
-            rx={10}
-            fill="black"
-          />
-          <rect
-            x={coachCutout.left}
-            y={coachCutout.top}
-            width={coachCutout.width}
-            height={coachCutout.height}
-            rx={10}
-            fill="black"
-          />
+          <rect x={spot.left} y={spot.top} width={spot.width} height={spot.height} rx={12} fill="black" />
         </mask>
       </defs>
       <rect
@@ -129,407 +160,526 @@ function TourStepScrim({
   )
 }
 
-function TourProgressBar({ value, total }: { value: number; total: number }) {
-  const pct = total > 0 ? Math.min(100, Math.max(0, (value / total) * 100)) : 0
+/** Bloqueia cliques fora do cartão. Num passo prático, deixa o destaque livre para a pessoa usar. */
+function ClickShield({ spot, viewport, open }: { spot: TourRect; viewport: TourViewport; open: boolean }) {
+  if (!open) return <div className="pointer-events-auto absolute inset-0 z-[261]" aria-hidden />
+  const right = spot.left + spot.width
+  const bottom = spot.top + spot.height
+  const parts: TourRect[] = [
+    { top: 0, left: 0, width: viewport.w, height: spot.top },
+    { top: bottom, left: 0, width: viewport.w, height: Math.max(0, viewport.h - bottom) },
+    { top: spot.top, left: 0, width: spot.left, height: spot.height },
+    { top: spot.top, left: right, width: Math.max(0, viewport.w - right), height: spot.height },
+  ]
   return (
-    <div className="h-1 w-full overflow-hidden rounded-full bg-muted" aria-hidden>
-      <div
-        className="dashboard-tour-progress h-full rounded-full bg-primary"
-        style={{ width: `${pct}%` }}
-      />
+    <>
+      {parts.map((p, i) => (
+        <div key={i} className="pointer-events-auto fixed z-[261]" style={rectStyle(p)} aria-hidden />
+      ))}
+    </>
+  )
+}
+
+function TourProgress({ done }: { done: number }) {
+  return (
+    <div className="flex gap-1" aria-hidden>
+      {STEPS.map((s, i) => (
+        <span
+          key={s.id}
+          className={cn(
+            'h-[3px] flex-1 rounded-full transition-colors duration-300 motion-reduce:transition-none',
+            i < done ? 'bg-primary' : 'bg-muted',
+          )}
+        />
+      ))}
     </div>
   )
 }
 
-export function DashboardProductTour({ open, userName, onComplete }: DashboardProductTourProps) {
+function KeyHint() {
+  return (
+    <p className="hidden font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground/80 pointer-fine:block">
+      ← → navegar · Esc pular
+    </p>
+  )
+}
+
+/**
+ * Tutorial do painel: um giro curto com destaque no elemento de cada passo.
+ * Montado pelo layout só enquanto o tutorial não foi visto (ou quando a pessoa pede para rever).
+ */
+export function DashboardProductTour({ userName, onComplete }: DashboardProductTourProps) {
   const pathname = usePathname()
-  const reduceMotion = usePrefersReducedMotion()
-  const [mounted, setMounted] = React.useState(false)
-  const [phase, setPhase] = React.useState<TourPhase>('intro')
-  const [stepIndex, setStepIndex] = React.useState(0)
-  const [spotlight, setSpotlight] = React.useState<TourRect | null>(null)
-  const [coachLayout, setCoachLayout] = React.useState<CoachLayout | null>(null)
-  const [coachCutout, setCoachCutout] = React.useState<TourRect | null>(null)
+  const reduced = useReducedMotion()
+  const viewport = useViewport()
+  const mounted = React.useSyncExternalStore(
+    subscribeNothing,
+    () => true,
+    () => false,
+  )
+
+  const [phase, setPhase] = React.useState<Phase>('intro')
+  const [index, setIndex] = React.useState(0)
+  const [spot, setSpot] = React.useState<TourRect | null>(null)
+  /** Onde o destaque vai parar depois da rolagem: decide o lado do cartão sem ele pular no meio. */
+  const [dockSpot, setDockSpot] = React.useState<TourRect | null>(null)
+  const [targetEl, setTargetEl] = React.useState<HTMLElement | null>(null)
+  const [usedFallback, setUsedFallback] = React.useState(false)
+  const [actionDone, setActionDone] = React.useState(false)
   const [coachHeight, setCoachHeight] = React.useState(TOUR_COACH_ESTIMATE_H)
-  const coachCardRef = React.useRef<HTMLDivElement | null>(null)
-  const transitionFrameRef = React.useRef<number | null>(null)
-  const skipStepAnimationRef = React.useRef(true)
 
-  const firstName = (userName?.trim().split(/\s+/)[0] || 'você').replace(/[!.]+$/, '')
-  const isDashboardHome = pathname === '/dashboard' || pathname === '/dashboard/'
-  const active = open && isDashboardHome
-  const step = phase === 'steps' ? DASHBOARD_TOUR_STEPS[stepIndex] : null
-  const isLastStep = stepIndex >= DASHBOARD_TOUR_STEPS.length - 1
-  const totalSteps = DASHBOARD_TOUR_STEPS.length
-  const showSpotlight = phase === 'steps' && spotlight !== null && coachCutout !== null
-  const viewport = useViewportSize(active)
-  const StepIcon = step?.icon
+  const cardRef = React.useRef<HTMLDivElement | null>(null)
+  const primaryRef = React.useRef<HTMLButtonElement | null>(null)
+  const spotRef = React.useRef<TourRect | null>(null)
+  const frameRef = React.useRef<number | null>(null)
+  const titleId = React.useId()
+  const bodyId = React.useId()
 
-  const applyLayoutForStep = React.useCallback(
-    (
-      targetStep: (typeof DASHBOARD_TOUR_STEPS)[number],
-      height: number,
-      smoothScroll = false,
-    ) => {
-      const el = queryTourTarget(targetStep.target)
-      if (!el) return false
+  const active = mounted && (pathname === '/dashboard' || pathname === '/dashboard/')
+  const step = phase === 'steps' ? STEPS[index] : null
+  const firstName = (userName?.trim().split(/\s+/)[0] || '').replace(/[!.]+$/, '')
 
-      const pad = targetStep.spotlightPad ?? TOUR_CUTOUT_PAD
-      const layout = resolveTourStepLayout(el, height, pad, !smoothScroll)
-      const card = coachCardRef.current
-      const cutout = card ? measureCoachCardCutout(card) : computeCoachCardCutout(layout.coach)
-
-      setSpotlight(layout.spotlight)
-      setCoachLayout(layout.coach)
-      setCoachCutout(cutout)
-      return true
-    },
-    [],
-  )
-
-  const cancelStepTransition = React.useCallback(() => {
-    if (transitionFrameRef.current !== null) {
-      window.cancelAnimationFrame(transitionFrameRef.current)
-      transitionFrameRef.current = null
+  const cancelFrame = React.useCallback(() => {
+    if (frameRef.current !== null) {
+      cancelAnimationFrame(frameRef.current)
+      frameRef.current = null
     }
   }, [])
 
-  const runStepTransition = React.useCallback(
-    (targetStep: (typeof DASHBOARD_TOUR_STEPS)[number], animated: boolean) => {
-      cancelStepTransition()
-
-      const card = coachCardRef.current
-      const height = card?.offsetHeight ?? coachHeight
-      const el = queryTourTarget(targetStep.target)
-      if (!el) return
-
-      const pad = targetStep.spotlightPad ?? TOUR_CUTOUT_PAD
-
-      const commitLayout = () => {
-        const measuredHeight = coachCardRef.current?.offsetHeight ?? height
-        if (Math.abs(measuredHeight - coachHeight) > 2) {
-          setCoachHeight(measuredHeight)
+  /** Desliza o destaque até o alvo e o acompanha enquanto ele rola até o lugar. */
+  const glideTo = React.useCallback(
+    (el: HTMLElement, target: DashboardTourStep, animate: boolean) => {
+      cancelFrame()
+      const from = spotRef.current
+      const start = clock()
+      let last: TourRect | null = null
+      const tick = () => {
+        const vp = viewportNow()
+        const to = spotFor(el, target, vp)
+        const elapsed = clock() - start
+        const t = animate && from ? Math.min(1, elapsed / GLIDE_MS) : 1
+        const rect = t >= 1 ? to : lerpRect(from!, to, easeOut(t))
+        spotRef.current = rect
+        setSpot(rect)
+        const settling = last === null || !sameRect(last, to)
+        last = to
+        if (t < 1 || (settling && elapsed < SETTLE_MS)) {
+          frameRef.current = requestAnimationFrame(tick)
+        } else {
+          frameRef.current = null
+          // Onde o alvo parou de fato (a rolagem pode não ter ido até o fim da conta).
+          setDockSpot(to)
         }
-        applyLayoutForStep(targetStep, measuredHeight, false)
       }
-
-      if (!animated || reduceMotion) {
-        applyLayoutForStep(targetStep, height, false)
-        return
-      }
-
-      scrollSpotlightAboveCoach(el, height, false)
-
-      const start = performance.now()
-      const tick = (now: number) => {
-        const liveCard = coachCardRef.current
-        const liveHeight = liveCard?.offsetHeight ?? height
-        const coach = computeBottomSheetCoachLayout(liveHeight)
-
-        setSpotlight(measureSpotlightRect(el, pad))
-        setCoachLayout(coach)
-        setCoachCutout(
-          liveCard ? measureCoachCardCutout(liveCard) : computeCoachCardCutout(coach),
-        )
-
-        if (now - start < STEP_TRANSITION_MS) {
-          transitionFrameRef.current = window.requestAnimationFrame(tick)
-          return
-        }
-
-        transitionFrameRef.current = null
-        commitLayout()
-      }
-
-      transitionFrameRef.current = window.requestAnimationFrame(tick)
+      frameRef.current = requestAnimationFrame(tick)
     },
-    [applyLayoutForStep, cancelStepTransition, coachHeight, reduceMotion],
+    [cancelFrame],
   )
 
-  const remeasureLayout = React.useCallback(() => {
-    if (phase !== 'steps' || !step) return
+  /** Mede de novo sem animar (tela redimensionada, rolagem, alvo mudou de tamanho). */
+  const follow = React.useCallback(() => {
+    if (frameRef.current !== null) return
+    const target = phase === 'steps' ? STEPS[index] : null
+    if (!targetEl || !target || !targetEl.isConnected) return
+    const rect = spotFor(targetEl, target, viewportNow())
+    spotRef.current = rect
+    setSpot(rect)
+    setDockSpot(rect)
+  }, [phase, index, targetEl])
 
-    const card = coachCardRef.current
-    const height = card?.offsetHeight ?? coachHeight
-    if (card && Math.abs(height - coachHeight) > 2) {
-      setCoachHeight(height)
-    }
+  const close = React.useCallback(
+    (skipped: boolean) => {
+      cancelFrame()
+      if (skipped) toast(DASHBOARD_TOUR_SKIPPED.title, { description: DASHBOARD_TOUR_SKIPPED.description })
+      onComplete()
+    },
+    [cancelFrame, onComplete],
+  )
 
-    const el = queryTourTarget(step.target)
-    if (!el) return
-
-    const pad = step.spotlightPad ?? TOUR_CUTOUT_PAD
-    scrollSpotlightAboveCoach(el, height, true)
-
-    const coach = computeBottomSheetCoachLayout(height)
-    setSpotlight(measureSpotlightRect(el, pad))
-    setCoachLayout(coach)
-    setCoachCutout(card ? measureCoachCardCutout(card) : computeCoachCardCutout(coach))
-  }, [phase, step, coachHeight])
-
-  React.useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  React.useEffect(() => {
-    if (!active) {
-      cancelStepTransition()
-      skipStepAnimationRef.current = true
-      setPhase('intro')
-      setStepIndex(0)
-      setSpotlight(null)
-      setCoachLayout(null)
-      setCoachCutout(null)
-      setCoachHeight(TOUR_COACH_ESTIMATE_H)
-    }
-  }, [active, cancelStepTransition])
-
-  React.useEffect(() => {
-    if (!active) return
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    document.documentElement.classList.add('dashboard-tour-active')
-    return () => {
-      document.body.style.overflow = prev
-      document.documentElement.classList.remove('dashboard-tour-active')
-    }
-  }, [active])
-
-  React.useEffect(() => {
-    return () => cancelStepTransition()
-  }, [cancelStepTransition])
-
-  React.useEffect(() => {
-    if (phase !== 'steps' || !step) return
-
-    const animate = !skipStepAnimationRef.current && !reduceMotion
-    skipStepAnimationRef.current = false
-    runStepTransition(step, animate)
-  }, [phase, stepIndex, step, reduceMotion, runStepTransition])
-
-  React.useEffect(() => {
-    if (phase !== 'steps') return
-
-    const onResize = () => remeasureLayout()
-    window.addEventListener('resize', onResize, { passive: true })
-    return () => window.removeEventListener('resize', onResize)
-  }, [phase, remeasureLayout])
-
-  const handleSkip = () => onComplete()
-
-  const handleIntroStart = () => {
-    setPhase('steps')
-  }
-
-  const handleContinue = () => {
+  const goNext = React.useCallback(() => {
+    setActionDone(false)
     if (phase === 'intro') {
-      handleIntroStart()
+      setIndex(0)
+      setPhase('steps')
       return
     }
     if (phase === 'finish') {
-      onComplete()
+      close(false)
       return
     }
-    if (isLastStep) {
+    if (index >= TOTAL - 1) {
+      cancelFrame()
+      setTargetEl(null)
+      spotRef.current = null
+      setSpot(null)
+      setDockSpot(null)
       setPhase('finish')
-      setSpotlight(null)
-      setCoachLayout(null)
-      setCoachCutout(null)
       return
     }
-    setStepIndex((i) => i + 1)
-  }
+    setIndex(index + 1)
+  }, [phase, index, close, cancelFrame])
 
-  if (!mounted || !active) return null
+  const goBack = React.useCallback(() => {
+    setActionDone(false)
+    if (phase === 'finish') {
+      setIndex(TOTAL - 1)
+      setPhase('steps')
+      return
+    }
+    if (phase === 'steps' && index > 0) setIndex(index - 1)
+  }, [phase, index])
 
-  const progressValue =
-    phase === 'intro' ? 0 : phase === 'finish' ? totalSteps : stepIndex + 1
+  // Trava a rolagem do fundo, avisa o painel (que mostra o layout padrão) e devolve o foco ao sair.
+  React.useEffect(() => {
+    if (!active) return
+    const previous = document.activeElement as HTMLElement | null
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    document.documentElement.classList.add('dashboard-tour-active')
+    return () => {
+      document.body.style.overflow = prevOverflow
+      document.documentElement.classList.remove('dashboard-tour-active')
+      if (previous?.isConnected) previous.focus({ preventScroll: true })
+    }
+  }, [active])
 
-  const motionClass = reduceMotion ? 'dashboard-tour--reduced' : 'dashboard-tour--motion'
+  // Altura real do cartão, para posicioná-lo e calcular a rolagem.
+  React.useEffect(() => {
+    const card = cardRef.current
+    if (!active || !card) return
+    const ro = new ResizeObserver(() => {
+      const h = card.offsetHeight
+      if (h > 0) setCoachHeight((prev) => (Math.abs(prev - h) > 1 ? h : prev))
+    })
+    ro.observe(card)
+    return () => ro.disconnect()
+  }, [active])
 
-  const coachStyle: React.CSSProperties | undefined =
-    showSpotlight && coachLayout
-      ? {
-          top: coachLayout.top,
-          left: coachLayout.left,
-          width: coachLayout.width,
+  // A cada passo: acha o alvo (o painel pode ainda estar montando), rola até ele e desliza o destaque.
+  React.useEffect(() => {
+    if (!active || phase !== 'steps') return
+    const target = STEPS[index]
+    let tries = 0
+    let timer: number | undefined
+    let frame = 0
+
+    const attempt = () => {
+      const found = findTarget(target)
+      if (!found) {
+        if (tries++ < FIND_RETRIES) {
+          timer = window.setTimeout(attempt, 120)
+        } else {
+          setTargetEl(null)
+          spotRef.current = null
+          setSpot(null)
+          setDockSpot(null)
         }
-      : undefined
+        return
+      }
+      setTargetEl(found.el)
+      setUsedFallback(found.fallback)
+
+      const vp = viewportNow()
+      const h = cardRef.current?.offsetHeight || TOUR_COACH_ESTIMATE_H
+      const box = scroller()
+      const r = found.el.getBoundingClientRect()
+      const inBox = Boolean(box && box.contains(found.el))
+      const delta = inBox
+        ? spotlightScrollDelta(
+            { top: r.top, left: r.left, width: r.width, height: r.height },
+            vp,
+            h,
+            box!.getBoundingClientRect().top + 12,
+          )
+        : 0
+      const now = spotFor(found.el, target, vp)
+      setDockSpot(clipRect({ ...now, top: now.top - delta }, vp))
+      if (delta !== 0) box!.scrollBy({ top: delta, behavior: reduced ? 'auto' : 'smooth' })
+      glideTo(found.el, target, !reduced)
+    }
+
+    frame = requestAnimationFrame(attempt)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.clearTimeout(timer)
+      cancelFrame()
+    }
+  }, [active, phase, index, reduced, glideTo, cancelFrame])
+
+  // Acompanha rolagem, mudança de tamanho da janela e do próprio alvo.
+  React.useEffect(() => {
+    if (!active || phase !== 'steps') return
+    let raf = 0
+    const schedule = () => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(follow)
+    }
+    const box = scroller()
+    box?.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule, { passive: true })
+    const ro = new ResizeObserver(schedule)
+    if (targetEl) ro.observe(targetEl)
+    return () => {
+      cancelAnimationFrame(raf)
+      box?.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
+      ro.disconnect()
+    }
+  }, [active, phase, targetEl, follow])
+
+  // Passo prático: percebe quando a pessoa troca a seleção dentro do destaque (clique ou teclado).
+  React.useEffect(() => {
+    if (!active || phase !== 'steps') return
+    const target = STEPS[index]
+    const action = target.action
+    if (!action) return
+    const mo = new MutationObserver((records) => {
+      for (const r of records) {
+        const el = r.target as HTMLElement
+        if (
+          el.getAttribute('aria-selected') === 'true' &&
+          el.matches(action.selects) &&
+          el.closest(`[data-tour="${target.target}"]`)
+        ) {
+          setActionDone(true)
+          return
+        }
+      }
+    })
+    mo.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['aria-selected'] })
+    return () => mo.disconnect()
+  }, [active, phase, index])
+
+  React.useEffect(() => {
+    if (!actionDone) return
+    const t = window.setTimeout(goNext, ACTION_ADVANCE_MS)
+    return () => window.clearTimeout(t)
+  }, [actionDone, goNext])
+
+  // Foco no botão principal a cada passo.
+  React.useEffect(() => {
+    if (!active) return
+    const f = requestAnimationFrame(() => primaryRef.current?.focus({ preventScroll: true }))
+    return () => cancelAnimationFrame(f)
+  }, [active, phase, index])
+
+  // Teclado: → avança, ← volta, Esc sai, Tab fica no cartão (e no destaque de um passo prático).
+  React.useEffect(() => {
+    if (!active) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        e.stopPropagation()
+        close(phase !== 'finish')
+        return
+      }
+      if (e.key === 'Tab') {
+        const card = cardRef.current
+        if (!card) return
+        const target = phase === 'steps' ? STEPS[index] : null
+        const scope = [...(target?.action && targetEl ? tabbables(targetEl) : []), ...tabbables(card)]
+        if (scope.length === 0) return
+        e.preventDefault()
+        const i = scope.indexOf(document.activeElement as HTMLElement)
+        const next = e.shiftKey ? (i <= 0 ? scope.length - 1 : i - 1) : i === -1 || i === scope.length - 1 ? 0 : i + 1
+        scope[next].focus({ preventScroll: true })
+        return
+      }
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+      const el = e.target as HTMLElement | null
+      if (el?.closest('[role="tablist"], [role="radiogroup"], [role="slider"], input, textarea, select, [contenteditable="true"]')) {
+        return
+      }
+      e.preventDefault()
+      if (e.key === 'ArrowRight') goNext()
+      else goBack()
+    }
+    document.addEventListener('keydown', onKey, true)
+    return () => document.removeEventListener('keydown', onKey, true)
+  }, [active, phase, index, targetEl, close, goNext, goBack])
+
+  if (!active) return null
+
+  const showSpot = phase === 'steps' && spot !== null
+  const coach = showSpot ? computeCoachLayout(dockSpot ?? spot, coachHeight, viewport) : null
+  const progressDone = phase === 'intro' ? 0 : phase === 'finish' ? TOTAL : index + 1
+  const body = step ? (usedFallback && step.fallbackBody ? step.fallbackBody : step.body) : ''
+  const StepIcon = step?.icon
+  const announce = step
+    ? actionDone && step.action
+      ? step.action.feedback
+      : `Passo ${index + 1} de ${TOTAL}: ${step.title}${/[.?!]$/.test(step.title) ? '' : '.'} ${body}`
+    : ''
 
   return createPortal(
     <div
-      className={cn('dashboard-tour-root fixed inset-0 z-[260]', motionClass)}
+      className={cn(
+        'dashboard-tour-root pointer-events-none fixed inset-0 z-[260]',
+        reduced ? 'dashboard-tour--reduced' : 'dashboard-tour--motion',
+      )}
       role="dialog"
-      aria-modal
-      aria-labelledby="dashboard-tour-title"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      aria-describedby={bodyId}
     >
-      {phase === 'intro' ? (
-        <div
-          className="dashboard-tour-backdrop dashboard-tour-backdrop--intro pointer-events-auto absolute inset-0 z-[261]"
-          aria-hidden
-        />
-      ) : null}
-
-      {phase === 'finish' ? (
-        <div
-          className="dashboard-tour-backdrop dashboard-tour-backdrop--finish pointer-events-auto absolute inset-0 z-[261]"
-          aria-hidden
-        />
-      ) : null}
-
-      {phase === 'steps' && !showSpotlight ? (
-        <div
-          className="dashboard-tour-backdrop dashboard-tour-backdrop--loading pointer-events-auto absolute inset-0 z-[261]"
-          aria-hidden
-        />
-      ) : null}
-
-      {phase === 'steps' && showSpotlight ? (
-        <div className="pointer-events-auto absolute inset-0 z-[261]" aria-hidden />
-      ) : null}
-
-      {showSpotlight && spotlight && coachCutout ? (
+      {showSpot && spot ? (
         <>
-          <TourStepScrim spotlight={spotlight} coachCutout={coachCutout} viewport={viewport} />
+          <TourScrim spot={spot} viewport={viewport} />
+          <ClickShield spot={spot} viewport={viewport} open={Boolean(step?.action)} />
           <div
-            className="dashboard-tour-cutout-ring dashboard-tour-cutout-ring--target"
-            style={rectStyle(spotlight)}
-            aria-hidden
-          />
-          <div
-            className="dashboard-tour-cutout-ring dashboard-tour-cutout-ring--coach"
-            style={rectStyle(coachCutout)}
+            className="dashboard-tour-cutout-ring"
+            data-action={step?.action ? (actionDone ? 'done' : 'waiting') : undefined}
+            style={rectStyle(spot)}
             aria-hidden
           />
         </>
-      ) : null}
+      ) : (
+        <div
+          className={cn(
+            'dashboard-tour-backdrop pointer-events-auto absolute inset-0 z-[261]',
+            phase === 'steps' ? 'dashboard-tour-backdrop--loading' : 'dashboard-tour-backdrop--intro',
+          )}
+          aria-hidden
+        />
+      )}
 
       <div
         className={cn(
-          'z-[263]',
-          phase === 'steps' && showSpotlight
-            ? 'contents'
-            : 'pointer-events-none fixed inset-0 flex items-center justify-center p-4',
+          coach ? 'contents' : 'pointer-events-none fixed inset-0 z-[263] flex items-center justify-center p-4',
         )}
       >
         <div
-          ref={coachCardRef}
+          ref={cardRef}
           className={cn(
-            'dashboard-tour-card pointer-events-auto rounded-xl border border-border/80 bg-background',
-            phase === 'steps' && showSpotlight
-              ? 'dashboard-tour-card--sheet fixed z-[263] overflow-visible'
-              : 'relative z-[263] w-full max-w-md overflow-hidden',
+            'dashboard-tour-card pointer-events-auto rounded-xl border border-border bg-background',
+            coach ? 'dashboard-tour-card--sheet fixed z-[263]' : 'relative z-[263] w-full max-w-[26rem]',
           )}
-          style={phase === 'steps' && showSpotlight ? coachStyle : undefined}
+          style={coach ? { top: coach.top, left: coach.left, width: coach.width } : undefined}
         >
           <div
             key={phase === 'steps' ? step?.id : phase}
-            className={cn(
-              'dashboard-tour-card-body',
-              phase === 'steps' && 'dashboard-tour-card-body--step',
-            )}
+            className="dashboard-tour-card-body space-y-4 p-5"
           >
+            <TourProgress done={progressDone} />
+
             {phase === 'intro' ? (
-              <div className="space-y-4 p-5 sm:p-6">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary">
-                    <Sparkle className="h-5 w-5 text-primary-foreground" aria-hidden />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-medium leading-none text-muted-foreground">
-                      Primeiro passeio
-                    </p>
-                    <p className="mt-1 text-sm">
-                      Olá, <span className="font-semibold text-primary">{firstName}</span>
-                    </p>
-                  </div>
-                </div>
-                <div className="space-y-1.5">
-                  <h2 id="dashboard-tour-title" className="text-lg font-semibold">
+              <>
+                <div className="space-y-2">
+                  <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">
+                    {firstName ? `Olá, ${firstName}` : 'Primeiro acesso'}
+                  </p>
+                  <h2 id={titleId} className="font-display text-2xl font-normal leading-tight tracking-[-0.015em]">
                     {DASHBOARD_TOUR_INTRO.title}
                   </h2>
-                  <p className="text-sm text-muted-foreground">{DASHBOARD_TOUR_INTRO.body}</p>
+                  <p id={bodyId} className="text-sm leading-relaxed text-muted-foreground">
+                    {DASHBOARD_TOUR_INTRO.body}
+                  </p>
                 </div>
-                <TourProgressBar value={progressValue} total={totalSteps} />
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-                  <Button type="button" className="w-full gap-1 sm:flex-1" onClick={handleIntroStart}>
-                    {DASHBOARD_TOUR_INTRO.cta}
-                    <ChevronRight className="h-4 w-4" aria-hidden />
-                  </Button>
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    className="inline-flex h-9 items-center justify-center text-xs text-muted-foreground hover:text-foreground hover:underline sm:shrink-0 sm:px-2"
-                    onClick={handleSkip}
+                    className="mr-auto inline-flex h-9 items-center rounded-md px-1 text-xs text-muted-foreground hover:text-foreground hover:underline"
+                    onClick={() => close(true)}
                   >
-                    Pular introdução
+                    {DASHBOARD_TOUR_INTRO.skip}
                   </button>
+                  <Button ref={primaryRef} type="button" size="sm" className="gap-1.5" onClick={goNext}>
+                    {DASHBOARD_TOUR_INTRO.cta}
+                    <ArrowRight className="h-4 w-4" aria-hidden />
+                  </Button>
                 </div>
-              </div>
+                <KeyHint />
+              </>
             ) : null}
 
             {phase === 'steps' && step && StepIcon ? (
-              <div className="space-y-3 p-4 sm:p-5">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-                    <StepIcon className="h-[18px] w-[18px] text-primary" aria-hidden />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[11px] font-medium leading-none text-muted-foreground">
-                      {stepIndex + 1} de {totalSteps}
-                    </p>
-                    <h2
-                      id="dashboard-tour-title"
-                      className="mt-1 text-base font-semibold leading-snug"
-                    >
-                      {step.title}
-                    </h2>
-                  </div>
+              <>
+                <div className="space-y-2">
+                  <p className="flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">
+                    <StepIcon className="h-3.5 w-3.5 text-primary" aria-hidden />
+                    Passo {index + 1} de {TOTAL}
+                  </p>
+                  <h2 id={titleId} className="font-display text-xl font-normal leading-snug tracking-[-0.01em]">
+                    {step.title}
+                  </h2>
+                  <p id={bodyId} className="text-sm leading-relaxed text-muted-foreground">
+                    {body}
+                  </p>
                 </div>
 
-                <p className="text-sm leading-snug text-muted-foreground">{step.body}</p>
+                {step.action ? (
+                  <div
+                    className={cn(
+                      'flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-sm transition-colors duration-300 motion-reduce:transition-none',
+                      actionDone ? 'border-primary/40 bg-primary/10 text-foreground' : 'border-border bg-muted/40 text-foreground',
+                    )}
+                  >
+                    {actionDone ? (
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
+                    ) : (
+                      <span className="dashboard-tour-action-dot mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" aria-hidden />
+                    )}
+                    <span>{actionDone ? step.action.feedback : step.action.prompt}</span>
+                  </div>
+                ) : null}
 
-                <div className="flex gap-2 rounded-lg bg-muted/50 px-3 py-2">
-                  <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
-                  <p className="text-xs leading-snug text-foreground/85">{step.tip}</p>
-                </div>
-
-                <TourProgressBar value={progressValue} total={totalSteps} />
-
-                <div className="flex items-center gap-3">
-                  <Button type="button" className="min-h-9 flex-1 gap-1" size="sm" onClick={handleContinue}>
-                    {step.continueLabel ?? (isLastStep ? 'Finalizar' : 'Continuar')}
-                    <ChevronRight className="h-4 w-4" aria-hidden />
-                  </Button>
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    className="inline-flex h-9 shrink-0 items-center text-xs text-muted-foreground hover:text-foreground hover:underline"
-                    onClick={handleSkip}
+                    className="mr-auto inline-flex h-9 items-center rounded-md px-1 text-xs text-muted-foreground hover:text-foreground hover:underline"
+                    onClick={() => close(true)}
                   >
                     Pular
                   </button>
+                  {index > 0 ? (
+                    <Button type="button" variant="ghost" size="sm" className="gap-1.5" onClick={goBack}>
+                      <ArrowLeft className="h-4 w-4" aria-hidden />
+                      Voltar
+                    </Button>
+                  ) : null}
+                  <Button ref={primaryRef} type="button" size="sm" className="gap-1.5" onClick={goNext}>
+                    {index === TOTAL - 1 ? 'Concluir' : 'Próximo'}
+                    <ArrowRight className="h-4 w-4" aria-hidden />
+                  </Button>
                 </div>
-              </div>
+                <KeyHint />
+              </>
             ) : null}
 
             {phase === 'finish' ? (
-              <div className="space-y-4 p-5 sm:p-6">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary">
-                  <Sparkle className="h-6 w-6 text-primary-foreground" aria-hidden />
+              <>
+                <div className="space-y-2">
+                  <p className="flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">
+                    <Check className="h-3.5 w-3.5 text-primary" aria-hidden />
+                    Giro concluído
+                  </p>
+                  <h2 id={titleId} className="font-display text-2xl font-normal leading-tight tracking-[-0.015em]">
+                    {DASHBOARD_TOUR_FINISH.title}
+                  </h2>
+                  <p id={bodyId} className="text-sm leading-relaxed text-muted-foreground">
+                    {DASHBOARD_TOUR_FINISH.body}
+                  </p>
                 </div>
-                <div className="space-y-1.5">
-                  <h2 className="text-lg font-semibold">{DASHBOARD_TOUR_FINISH.title}</h2>
-                  <p className="text-sm text-muted-foreground">{DASHBOARD_TOUR_FINISH.body}</p>
+                <div className="flex items-center gap-2">
+                  <Button type="button" variant="ghost" size="sm" className="mr-auto gap-1.5" onClick={goBack}>
+                    <ArrowLeft className="h-4 w-4" aria-hidden />
+                    Voltar
+                  </Button>
+                  <Button ref={primaryRef} type="button" size="sm" className="gap-1.5" onClick={goNext}>
+                    {DASHBOARD_TOUR_FINISH.cta}
+                    <ArrowRight className="h-4 w-4" aria-hidden />
+                  </Button>
                 </div>
-                <TourProgressBar value={totalSteps} total={totalSteps} />
-                <Button type="button" className="w-full gap-1" onClick={handleContinue}>
-                  {DASHBOARD_TOUR_FINISH.cta}
-                  <ChevronRight className="h-4 w-4" aria-hidden />
-                </Button>
-              </div>
+              </>
             ) : null}
           </div>
         </div>
       </div>
+
+      <p className="sr-only" aria-live="polite">
+        {announce}
+      </p>
     </div>,
     document.body,
   )

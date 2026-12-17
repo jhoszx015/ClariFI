@@ -237,6 +237,7 @@ export function SidebarToggleButton() {
       aria-label={label}
       aria-expanded={isMobile ? openMobile : open}
       aria-keyshortcuts="Control+B Meta+B"
+      data-tour="sidebar-toggle"
     >
       <Icon className="size-[18px]" />
     </Button>

@@ -286,7 +286,7 @@ export default function DashboardPage() {
       />
     ),
     'insights': (
-      <Card className={insights.riskNegative ? 'border-destructive/40 bg-destructive/5' : 'border-border/60'} data-tour="dashboard-insights">
+      <Card className={insights.riskNegative ? 'border-destructive/40 bg-destructive/5' : 'border-border/60'}>
         <CardHeader>
           <CardTitle className="font-display text-xl font-normal tracking-[-0.01em]">Visão geral objetiva do mês</CardTitle>
           <CardDescription>Insights essenciais para decisão rápida</CardDescription>
@@ -517,7 +517,7 @@ export default function DashboardPage() {
   return (
     <div className={editing ? 'space-y-7 pb-28' : 'space-y-7'}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex flex-col gap-1.5" data-tour="dashboard-greeting">
+        <div className="flex flex-col gap-1.5">
           <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">{greeting.date}</p>
           <h1 className="font-display tracking-[-0.015em] text-3xl font-normal leading-tight text-foreground md:text-4xl">
             {greeting.hello}, <em>{firstName}</em>
@@ -531,7 +531,8 @@ export default function DashboardPage() {
           className="gap-2 self-start sm:self-auto"
           onClick={() => (editing ? finishEditing() : setEditing(true))}
           aria-pressed={editing}
-          disabled={!userId || tourActive}
+          disabled={!userId}
+          data-tour="dashboard-edit"
         >
           <LayoutGrid className="h-4 w-4" aria-hidden />
           {editing ? 'Editando painel' : 'Editar painel'}

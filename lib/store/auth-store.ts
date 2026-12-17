@@ -72,9 +72,9 @@ interface AuthState {
   setHydrated: (value: boolean) => void
   /** Simula assinatura ativa (integração real substitui por checkout). */
   setSubscriptionStatus: (status: 'free' | 'premium') => void
-  /** Primeiro acesso: tour de boas-vindas concluído. */
+  /** Primeiro acesso: animação de boas-vindas vista. O tutorial do painel vem depois, com marca própria. */
   completeWelcomeTour: () => void
-  /** Tour do painel (legado — mantido para compatibilidade). */
+  /** Tutorial do painel concluído ou pulado: não aparece de novo ao entrar. */
   completeDashboardTour: () => void
   /** Foto de perfil local (data URL nesta demo). `null` remove. */
   setUserAvatar: (dataUrl: string | null) => void
@@ -290,17 +290,11 @@ export const useAuthStore = create<AuthState>()(
       completeWelcomeTour: () => {
         const currentUser = get().user
         if (!currentUser) return
-        const updated: User = {
-          ...currentUser,
-          onboardingCompleted: true,
-          dashboardTourCompleted: true,
-        }
+        const updated: User = { ...currentUser, onboardingCompleted: true }
         set({
           user: updated,
           users: get().users.map((u) =>
-            u.id === currentUser.id
-              ? { ...u, onboardingCompleted: true, dashboardTourCompleted: true }
-              : u,
+            u.id === currentUser.id ? { ...u, onboardingCompleted: true } : u,
           ),
         })
       },

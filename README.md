@@ -56,6 +56,8 @@ Cada grupo abre e fecha pelo título. No computador, o botão no canto do cabeç
 
 **Editar painel** deixa montar o painel inicial. O bloco inteiro é a área de arrasto (no celular, segure um instante antes de arrastar, ou use as setas ↑↓ do bloco). Com espaço para 6 colunas, as bordas laterais mudam a largura com encaixe em 1/3, 1/2, 2/3 e inteira; o gráfico da "Visão do mês" tem três alturas. "Adicionar bloco" mostra uma prévia real dos blocos fora do painel, incluindo três opcionais (Orçamento do mês, Cartão de crédito e Investimentos), que resumem telas existentes só com dados registrados. Pelo teclado: setas movem, Shift + ←/→ muda a largura, Shift + ↑/↓ a altura e Delete tira o bloco. O layout fica salvo por conta neste navegador (`clarifi-dashboard-layout`, versão 2); layouts salvos no formato anterior são convertidos sem mudar a aparência.
 
+**Tutorial.** Depois do cadastro e da animação de boas-vindas, o painel abre um giro de cinco passos com destaque no elemento de cada um: menu, atalhos, Visão do mês (onde a pessoa troca o gráfico para seguir adiante), Editar painel e Assistente. Dá para avançar, voltar e pular (também com ← →, Esc). Concluído ou pulado, não aparece de novo ao entrar; para rever, **Perfil → Preferências → Rever tutorial**. No celular, o primeiro passo aponta para o botão que abre o menu. A marca de "visto" fica na conta (`dashboardTourCompleted`), separada da de boas-vindas (`onboardingCompleted`).
+
 ## Saldo e patrimônio
 
 Painel e Patrimônio usam a mesma regra (`lib/store/net-worth.ts`):

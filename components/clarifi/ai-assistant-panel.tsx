@@ -62,6 +62,7 @@ export function AiAssistantPanel() {
         aria-expanded={open}
         aria-controls="ai-assistant-panel"
         data-floating-assistant
+        data-tour="floating-assistant"
         aria-label={open ? 'Fechar assistente de IA' : 'Abrir assistente de IA'}
       >
         {open ? (
