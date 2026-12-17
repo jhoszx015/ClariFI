@@ -13,6 +13,18 @@ function isCardExpense(t: Transaction) {
   return t.type === 'expense' && t.paymentMethod === 'cartao_credito'
 }
 
+/** Despesas no cartão no mês de `ref`, da mais recente para a mais antiga (a fatura do mês). */
+export function cardExpensesInMonth(transactions: Transaction[], ref: Date): Transaction[] {
+  const y = ref.getFullYear()
+  const m = ref.getMonth()
+  return transactions
+    .filter((t) => {
+      const d = new Date(t.date)
+      return isCardExpense(t) && d.getFullYear() === y && d.getMonth() === m
+    })
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+}
+
 function sumLazerCard(transactions: Transaction[], y: number, m: number) {
   return transactions
     .filter(

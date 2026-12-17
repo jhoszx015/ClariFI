@@ -26,7 +26,19 @@ export const useDashboardLayoutStore = create<DashboardLayoutState>()(
           return { byUser: next }
         }),
     }),
-    { name: 'clarifi-dashboard-layout', version: 1 },
+    {
+      name: 'clarifi-dashboard-layout',
+      // v2: larguras em colunas (1/3, 1/2, 2/3, inteira), alturas de gráfico e blocos opcionais.
+      version: 2,
+      migrate: (persisted) => {
+        const byUser = (persisted as { byUser?: Record<string, unknown> } | null)?.byUser ?? {}
+        return {
+          byUser: Object.fromEntries(
+            Object.entries(byUser).map(([userId, layout]) => [userId, normalizeDashboardLayout(layout)]),
+          ),
+        } as DashboardLayoutState
+      },
+    },
   ),
 )
 

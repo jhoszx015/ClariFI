@@ -3,6 +3,7 @@ import {
   BUDGET_LINE_IDS,
   BUDGET_TEMPLATE,
   budgetLimitsByCategory,
+  budgetProgress,
   mergeCategoryLimitsIntoBudget,
   metricActual,
 } from '@/lib/data/budget-monarch'
@@ -70,5 +71,26 @@ describe('limites por categoria vindos do Orçamento', () => {
   it('sem limites antigos, mantém o orçamento como estava', () => {
     const overrides = { v2: 400 }
     expect(mergeCategoryLimitsIntoBudget({}, overrides)).toEqual(overrides)
+  })
+})
+
+describe('budgetProgress', () => {
+  it('lista só despesas orçadas, da mais apertada para a mais folgada', () => {
+    const ref = new Date(2026, 5, 15)
+    const lines = budgetProgress(
+      { v1: 1000, v3: 200, 'r-salario': 5000, v2: 0 },
+      [
+        tx({ amount: 250, category: 'lazer', date: new Date(2026, 5, 2) }),
+        tx({ amount: 400, category: 'alimentacao', date: new Date(2026, 5, 3) }),
+        tx({ amount: 900, category: 'alimentacao', date: new Date(2026, 4, 3) }), // outro mês
+      ],
+      ref,
+    )
+    expect(lines.map((l) => [l.id, l.actual, l.budgeted])).toEqual([
+      ['v3', 250, 200],
+      ['v1', 400, 1000],
+    ])
+    expect(lines[0].share).toBeCloseTo(1.25)
+    expect(budgetProgress({}, [], ref)).toEqual([])
   })
 })

@@ -61,6 +61,7 @@ export function AiAssistantPanel() {
         onClick={toggle}
         aria-expanded={open}
         aria-controls="ai-assistant-panel"
+        data-floating-assistant
         aria-label={open ? 'Fechar assistente de IA' : 'Abrir assistente de IA'}
       >
         {open ? (

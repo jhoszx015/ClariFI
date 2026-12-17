@@ -6,68 +6,121 @@ import {
   isDefaultDashboardLayout,
   moveDashboardBlock,
   moveDashboardBlockTo,
+  nearestBlockWidth,
   normalizeDashboardLayout,
+  setDashboardBlockHeight,
   setDashboardBlockHidden,
-  toggleDashboardBlockSize,
+  setDashboardBlockWidth,
+  stepDashboardBlockHeight,
+  stepDashboardBlockWidth,
   visibleDashboardBlocks,
 } from '@/lib/dashboard/dashboard-layout'
 
-const spans = (l: ReturnType<typeof defaultDashboardLayout>) =>
-  dashboardCells(l).map((c) => `${c.id}:${c.span}`)
+const cells = (l: ReturnType<typeof defaultDashboardLayout>) =>
+  dashboardCells(l).map((c) => `${c.id}:${c.width}`)
 
 describe('dashboard layout', () => {
-  it('default keeps the original page order and pairs the small blocks', () => {
-    expect(spans(defaultDashboardLayout())).toEqual([
-      'quick-actions:2',
-      'summary:2',
-      'insights:2',
-      'charts:2',
-      'goals:1',
-      'transactions:1',
-      'alerts:1',
-      'coach:1',
+  it('padrão: a ordem original, os pequenos lado a lado e os opcionais fora do painel', () => {
+    expect(cells(defaultDashboardLayout())).toEqual([
+      'quick-actions:6',
+      'summary:6',
+      'insights:6',
+      'charts:6',
+      'goals:3',
+      'transactions:3',
+      'alerts:3',
+      'coach:3',
     ])
+    expect(defaultDashboardLayout().hidden).toEqual(['budget', 'card', 'investments'])
   })
 
-  it('normalizes saved data: drops unknown ids, bad sizes, and appends new blocks', () => {
+  it('converte o formato antigo (half/full) e mantém o que já estava escondido', () => {
     const l = normalizeDashboardLayout({
       order: ['coach', 'bogus', 'coach', 'summary'],
       hidden: ['x', 'alerts'],
       size: { goals: 'full', summary: 'half', coach: 'giant', transactions: 'half' },
     })
     expect(l.order.slice(0, 2)).toEqual(['coach', 'summary'])
-    expect(l.order).toHaveLength(8)
-    expect(new Set(l.order).size).toBe(8)
-    expect(l.hidden).toEqual(['alerts'])
-    expect(l.size).toEqual({ goals: 'full' })
+    expect(new Set(l.order).size).toBe(l.order.length)
+    // blocos novos entram no fim; os opcionais, escondidos
+    expect(l.hidden).toEqual(['alerts', 'budget', 'card', 'investments'])
+    // summary não aceita meia largura; coach e transactions ficavam sem par e ocupavam a linha
+    expect(l.width).toEqual({ goals: 6, coach: 6, transactions: 6 })
+    expect(l.height).toEqual({})
     expect(normalizeDashboardLayout(null)).toEqual(defaultDashboardLayout())
-    // layout salvo pela versão anterior (sem `size`) continua válido
     expect(normalizeDashboardLayout({ order: [], hidden: [] })).toEqual(defaultDashboardLayout())
   })
 
-  it('hiding removes the block; a lone half goes full width; showing puts it back at the end', () => {
+  it('na conversão, metades em par continuam lado a lado', () => {
+    const l = normalizeDashboardLayout({ order: [], hidden: ['coach'], size: {} })
+    // goals + transactions em par; alerts ficou sem par
+    expect(dashboardCells(l).slice(-3).map((c) => `${c.id}:${c.width}`)).toEqual([
+      'goals:3',
+      'transactions:3',
+      'alerts:6',
+    ])
+    expect(normalizeDashboardLayout({ order: [], hidden: [], size: {} })).toEqual(defaultDashboardLayout())
+  })
+
+  it('um layout já no formato novo continua igual, inclusive opcionais que a pessoa mostrou', () => {
+    let l = setDashboardBlockHidden(defaultDashboardLayout(), 'budget', false)
+    l = setDashboardBlockWidth(l, 'budget', 2)
+    l = setDashboardBlockHeight(l, 'summary', 'tall')
+    expect(normalizeDashboardLayout(JSON.parse(JSON.stringify(l)))).toEqual(l)
+    expect(visibleDashboardBlocks(l).at(-1)).toBe('budget')
+  })
+
+  it('descarta larguras e alturas que o bloco não aceita', () => {
+    const l = normalizeDashboardLayout({
+      order: [],
+      hidden: [],
+      width: { summary: 2, goals: 4, coach: 5, alerts: 3 },
+      height: { summary: 'tall', goals: 'tall', charts: 'giant' },
+    })
+    expect(l.width).toEqual({ goals: 4 })
+    expect(l.height).toEqual({ summary: 'tall' })
+    expect(setDashboardBlockWidth(defaultDashboardLayout(), 'summary', 3)).toEqual(defaultDashboardLayout())
+    expect(setDashboardBlockHeight(defaultDashboardLayout(), 'goals', 'tall')).toEqual(defaultDashboardLayout())
+  })
+
+  it('a alça encaixa na largura permitida mais próxima', () => {
+    expect(nearestBlockWidth('goals', 2.4)).toBe(2)
+    expect(nearestBlockWidth('goals', 3.6)).toBe(4)
+    expect(nearestBlockWidth('goals', 5.2)).toBe(6)
+    expect(nearestBlockWidth('summary', 2)).toBe(4)
+  })
+
+  it('o teclado anda pelas larguras e alturas e para nas pontas', () => {
+    let l = stepDashboardBlockWidth(defaultDashboardLayout(), 'goals', 1)
+    expect(l.width).toEqual({ goals: 4 })
+    l = stepDashboardBlockWidth(stepDashboardBlockWidth(l, 'goals', -1), 'goals', -1)
+    expect(l.width).toEqual({ goals: 2 })
+    expect(stepDashboardBlockWidth(l, 'goals', -1)).toBe(l)
+    expect(stepDashboardBlockWidth(defaultDashboardLayout(), 'summary', 1)).toEqual(defaultDashboardLayout())
+    const tall = stepDashboardBlockHeight(defaultDashboardLayout(), 'summary', 1)
+    expect(tall.height).toEqual({ summary: 'tall' })
+    expect(stepDashboardBlockHeight(tall, 'summary', 1)).toBe(tall)
+  })
+
+  it('esconder tira o bloco; mostrar coloca de volta no fim; o padrão é reconhecido', () => {
     const l = setDashboardBlockHidden(defaultDashboardLayout(), 'transactions', true)
-    expect(spans(l).slice(4)).toEqual(['goals:1', 'alerts:1', 'coach:2'])
+    expect(visibleDashboardBlocks(l)).not.toContain('transactions')
     expect(isDefaultDashboardLayout(l)).toBe(false)
     const back = setDashboardBlockHidden(l, 'transactions', false)
     expect(visibleDashboardBlocks(back).at(-1)).toBe('transactions')
+    // mostrar e esconder de novo um opcional volta ao padrão
+    const again = setDashboardBlockHidden(setDashboardBlockHidden(defaultDashboardLayout(), 'card', false), 'card', true)
+    expect(isDefaultDashboardLayout(again)).toBe(true)
   })
 
-  it('toggles width only for resizable blocks', () => {
-    const l = toggleDashboardBlockSize(defaultDashboardLayout(), 'goals')
-    expect(spans(l).slice(4, 6)).toEqual(['goals:2', 'transactions:1'])
-    expect(toggleDashboardBlockSize(l, 'goals')).toEqual(defaultDashboardLayout())
-    expect(toggleDashboardBlockSize(l, 'summary')).toBe(l)
-  })
-
-  it('drag moves to the target position in both directions', () => {
+  it('arrastar leva ao lugar do alvo nos dois sentidos', () => {
     const down = moveDashboardBlockTo(defaultDashboardLayout(), 'summary', 'goals')
     expect(down.order.indexOf('summary')).toBe(down.order.indexOf('goals') + 1)
     const up = moveDashboardBlockTo(defaultDashboardLayout(), 'coach', 'summary')
     expect(up.order.slice(0, 3)).toEqual(['quick-actions', 'coach', 'summary'])
   })
 
-  it('keyboard moves skip hidden blocks and stop at the edges', () => {
+  it('as setas pulam blocos escondidos e param nas pontas', () => {
     let l = setDashboardBlockHidden(defaultDashboardLayout(), 'insights', true)
     l = moveDashboardBlock(l, 'charts', -1)
     expect(visibleDashboardBlocks(l).slice(0, 3)).toEqual(['quick-actions', 'charts', 'summary'])
@@ -75,10 +128,10 @@ describe('dashboard layout', () => {
     expect(moveDashboardBlock(l, 'coach', 1)).toBe(l)
   })
 
-  it('presets show their blocks first and hide the rest', () => {
+  it('modelos mostram seus blocos primeiro e escondem o resto', () => {
     const l = applyDashboardPreset('essencial')
     expect(visibleDashboardBlocks(l)).toEqual(['summary', 'insights', 'transactions', 'goals'])
-    expect(l.hidden).toHaveLength(4)
-    expect(applyDashboardPreset('completo')).toEqual(defaultDashboardLayout())
+    expect(l.hidden).toHaveLength(7)
+    expect(isDefaultDashboardLayout(applyDashboardPreset('completo'))).toBe(true)
   })
 })

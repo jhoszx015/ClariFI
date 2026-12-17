@@ -18,6 +18,7 @@ import {
 import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react'
 import { ChartStage, useChartMotion } from '@/components/clarifi/chart-stage'
 import { monthDelta, type MonthMetric, type MonthPoint } from '@/lib/dashboard/month-series'
+import type { ChartHeight } from '@/lib/dashboard/dashboard-layout'
 import { playSound } from '@/lib/sound/ui-sounds'
 import { cn } from '@/lib/utils'
 
@@ -74,14 +75,22 @@ const brlCompact = (v: number) => {
 }
 const pct = (v: number) => `${Math.abs(v).toFixed(1).replace('.', ',')}%`
 
+/** Altura do gráfico escolhida no editor do painel. */
+const CHART_HEIGHT: Record<ChartHeight, string> = {
+  compact: 'h-[170px] md:h-[190px]',
+  regular: 'h-[230px] md:h-[260px]',
+  tall: 'h-[320px] md:h-[380px]',
+}
+
 type Props = {
   points: MonthPoint[]
   /** Valores do mês atual como o resto do app mostra (resumo da store). */
   current: Record<MonthMetric, number>
   savingsRate: number
+  chartHeight?: ChartHeight
 }
 
-export function MonthOverview({ points, current, savingsRate }: Props) {
+export function MonthOverview({ points, current, savingsRate, chartHeight = 'regular' }: Props) {
   const [metric, setMetric] = useState<MonthMetric>('patrimony')
   const reduced = useReducedMotion()
   const baseId = useId()
@@ -236,7 +245,12 @@ export function MonthOverview({ points, current, savingsRate }: Props) {
             </p>
           </m.div>
 
-          <div className="relative mt-3 h-[230px] w-full md:h-[260px] [&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground">
+          <div
+            className={cn(
+              'relative mt-3 w-full transition-[height] duration-300 ease-out motion-reduce:transition-none [&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground',
+              CHART_HEIGHT[chartHeight],
+            )}
+          >
             {empty ? (
               <div className="chart-ground flex h-full flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border/80 text-center">
                 <p className="max-w-[36ch] text-sm text-muted-foreground">

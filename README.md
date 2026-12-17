@@ -54,6 +54,8 @@ O menu lateral tem três grupos: **Principal** (Painel, Transações, Orçamento
 
 Cada grupo abre e fecha pelo título. No computador, o botão no canto do cabeçalho (ou **Ctrl/⌘ + B**) recolhe o menu só nos ícones, com o nome de cada item ao passar o mouse. As duas escolhas ficam salvas neste navegador (`clarifi-sidebar`). No celular o mesmo botão abre o menu, que se fecha ao escolher uma página.
 
+**Editar painel** deixa montar o painel inicial. O bloco inteiro é a área de arrasto (no celular, segure um instante antes de arrastar, ou use as setas ↑↓ do bloco). Com espaço para 6 colunas, as bordas laterais mudam a largura com encaixe em 1/3, 1/2, 2/3 e inteira; o gráfico da "Visão do mês" tem três alturas. "Adicionar bloco" mostra uma prévia real dos blocos fora do painel, incluindo três opcionais (Orçamento do mês, Cartão de crédito e Investimentos), que resumem telas existentes só com dados registrados. Pelo teclado: setas movem, Shift + ←/→ muda a largura, Shift + ↑/↓ a altura e Delete tira o bloco. O layout fica salvo por conta neste navegador (`clarifi-dashboard-layout`, versão 2); layouts salvos no formato anterior são convertidos sem mudar a aparência.
+
 ## Saldo e patrimônio
 
 Painel e Patrimônio usam a mesma regra (`lib/store/net-worth.ts`):

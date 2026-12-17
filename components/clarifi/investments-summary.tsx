@@ -17,10 +17,18 @@ const pct = (share: number) =>
 const LABEL = 'font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground'
 
 /**
- * Investimentos dentro de Patrimônio. Mostra só dados reais: as aplicações cadastradas
- * e os aportes registrados. Não há histórico de rentabilidade, então não há gráfico de evolução.
+ * "Onde está investido": total e divisão entre as aplicações cadastradas.
+ * Usado em Patrimônio e como bloco opcional do painel.
  */
-export function InvestmentsSummary() {
+export function InvestmentAllocationCard({
+  className,
+  emptyHint = 'Use “Adicionar conta” e escolha o grupo Investimentos para ver aqui como o dinheiro está distribuído.',
+  footer,
+}: {
+  className?: string
+  emptyHint?: string
+  footer?: React.ReactNode
+}) {
   const accountBuckets = useFinanceStore((s) => s.accountBuckets)
   const transactions = useFinanceStore((s) => s.transactions)
 
@@ -29,6 +37,46 @@ export function InvestmentsSummary() {
     [accountBuckets, transactions],
   )
   const slices = useMemo(() => investmentAllocation(accountBuckets.investments), [accountBuckets.investments])
+
+  return (
+    <Card className={cn('border-border/60 shadow-sm', className)}>
+      <CardContent className="p-5">
+        <p className={LABEL}>Onde está investido</p>
+        <p className="mt-1 text-2xl font-semibold tabular-nums tracking-tight">{brl(total)}</p>
+        {slices.length === 0 ? (
+          <p className="mt-4 text-sm text-muted-foreground">Nenhuma aplicação cadastrada. {emptyHint}</p>
+        ) : (
+          <ul className="mt-5 space-y-3.5">
+            {slices.map((slice) => (
+              <li key={slice.id}>
+                <div className="flex items-baseline justify-between gap-3 text-sm">
+                  <span className="min-w-0 truncate font-medium">{slice.name}</span>
+                  <span className="shrink-0 tabular-nums">
+                    {brl(slice.value)}
+                    <span className="ml-2 inline-block w-11 text-right text-xs text-muted-foreground">
+                      {pct(slice.share)}
+                    </span>
+                  </span>
+                </div>
+                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+                  <div className="h-full rounded-full bg-ink" style={{ width: `${slice.share * 100}%` }} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        {footer}
+      </CardContent>
+    </Card>
+  )
+}
+
+/**
+ * Investimentos dentro de Patrimônio. Mostra só dados reais: as aplicações cadastradas
+ * e os aportes registrados. Não há histórico de rentabilidade, então não há gráfico de evolução.
+ */
+export function InvestmentsSummary() {
+  const transactions = useFinanceStore((s) => s.transactions)
   const contributions = useMemo(() => monthlyInvestmentContributions(transactions), [transactions])
 
   const contributed = contributions.reduce((sum, m) => sum + m.amount, 0)
@@ -47,37 +95,7 @@ export function InvestmentsSummary() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-5">
-        <Card className="border-border/60 shadow-sm lg:col-span-3">
-          <CardContent className="p-5">
-            <p className={LABEL}>Onde está investido</p>
-            <p className="mt-1 text-2xl font-semibold tabular-nums tracking-tight">{brl(total)}</p>
-            {slices.length === 0 ? (
-              <p className="mt-4 text-sm text-muted-foreground">
-                Nenhuma aplicação cadastrada. Use “Adicionar conta” e escolha o grupo Investimentos para ver
-                aqui como o dinheiro está distribuído.
-              </p>
-            ) : (
-              <ul className="mt-5 space-y-3.5">
-                {slices.map((slice) => (
-                  <li key={slice.id}>
-                    <div className="flex items-baseline justify-between gap-3 text-sm">
-                      <span className="min-w-0 truncate font-medium">{slice.name}</span>
-                      <span className="shrink-0 tabular-nums">
-                        {brl(slice.value)}
-                        <span className="ml-2 inline-block w-11 text-right text-xs text-muted-foreground">
-                          {pct(slice.share)}
-                        </span>
-                      </span>
-                    </div>
-                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
-                      <div className="h-full rounded-full bg-ink" style={{ width: `${slice.share * 100}%` }} />
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
+        <InvestmentAllocationCard className="lg:col-span-3" />
 
         <Card className="border-border/60 shadow-sm lg:col-span-2">
           <CardContent className="p-5">

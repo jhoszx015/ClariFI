@@ -12,7 +12,7 @@ import { CreditCardExpenseDialog } from '@/components/clarifi/credit-card-expens
 import { CreditCardAddDialog, maskCardNumber } from '@/components/clarifi/credit-card-add-dialog'
 import { DashboardPanelBack } from '@/components/clarifi/dashboard-panel-back'
 import { DEFAULT_CREDIT_CARD_LIMIT, highSpendThreshold } from '@/lib/data/credit-card-config'
-import { buildCreditCardInsights } from '@/lib/analytics/credit-card-insights'
+import { buildCreditCardInsights, cardExpensesInMonth } from '@/lib/analytics/credit-card-insights'
 import { cn } from '@/lib/utils'
 import type { CreditCardAccount } from '@/types'
 import { AlertTriangle, CreditCard, Eye, Gauge, Pencil, Plus, Receipt, Trash2, Wallet } from 'lucide-react'
@@ -40,9 +40,6 @@ type FaturaStatus = 'aberta' | 'fechada' | 'paga'
 const CLOSING_DAY = 25
 const DUE_DAYS_AFTER_CLOSE = 7
 
-function isCardExpense(t: Transaction) {
-  return t.type === 'expense' && t.paymentMethod === 'cartao_credito'
-}
 
 function closingDateForDay(ref: Date, closingDay: number) {
   const y = ref.getFullYear()
@@ -106,17 +103,8 @@ export default function CartaoCreditoPage() {
     const closeD = closingDateForDay(ref, primaryClosingDay)
     const dueD = dueDateFromClosing(closeD)
     const untilDue = daysBetween(ref, dueD)
-    const y = ref.getFullYear()
-    const mo = ref.getMonth()
 
-    const cardTx = transactions
-      .filter(
-        (t) =>
-          isCardExpense(t) &&
-          new Date(t.date).getFullYear() === y &&
-          new Date(t.date).getMonth() === mo,
-      )
-      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    const cardTx = cardExpensesInMonth(transactions, ref)
 
     const inv = cardTx.reduce((s, t) => s + t.amount, 0)
     const used = inv

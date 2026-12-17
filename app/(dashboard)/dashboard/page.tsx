@@ -27,8 +27,10 @@ import {
 import { DashboardChartsSection } from '@/components/clarifi/dashboard-charts-section'
 import { MonthOverview } from '@/components/clarifi/month-overview'
 import { monthDelta, monthSeries } from '@/lib/dashboard/month-series'
-import { DashboardEditBar, DashboardGrid } from '@/components/clarifi/dashboard-editor'
+import { AddBlockSheet, DashboardEditBar, DashboardGrid } from '@/components/clarifi/dashboard-editor'
+import { BudgetMonthBlock, CardMonthBlock, InvestmentsBlock } from '@/components/clarifi/dashboard-extra-blocks'
 import {
+  blockHeight,
   defaultDashboardLayout,
   type DashboardBlockId,
   type DashboardLayout,
@@ -78,6 +80,7 @@ export default function DashboardPage() {
   const resetLayout = useDashboardLayoutStore((state) => state.resetLayout)
   const tourActive = useTourActive()
   const [editingRaw, setEditing] = useState(false)
+  const [addOpen, setAddOpen] = useState(false)
   const editing = editingRaw && !tourActive && !!userId
   const changeLayout = useCallback(
     (next: DashboardLayout) => {
@@ -85,7 +88,16 @@ export default function DashboardPage() {
     },
     [userId, setLayout],
   )
-  const finishEditing = useCallback(() => setEditing(false), [])
+  const finishEditing = useCallback(() => {
+    setEditing(false)
+    setAddOpen(false)
+  }, [])
+  const openAdd = useCallback(() => setAddOpen(true), [])
+  // Enquanto edita, o botão flutuante do assistente sai de cena para não cobrir a barra de edição.
+  useEffect(() => {
+    document.documentElement.classList.toggle('dash-editing', editing)
+    return () => document.documentElement.classList.remove('dash-editing')
+  }, [editing])
   const transactions = useFinanceStore((state) => state.transactions)
   const goals = useFinanceStore((state) => state.goals)
   const alerts = useFinanceStore((state) => state.alerts)
@@ -270,6 +282,7 @@ export default function DashboardPage() {
           savings: dashboardSummary.monthlySavings,
         }}
         savingsRate={dashboardSummary.savingsRate}
+        chartHeight={blockHeight(tourActive ? defaultDashboardLayout() : layout, 'summary')}
       />
     ),
     'insights': (
@@ -494,12 +507,15 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
     ),
+    'budget': <BudgetMonthBlock />,
+    'card': <CardMonthBlock />,
+    'investments': <InvestmentsBlock />,
   }
 
   const shownLayout = tourActive ? defaultDashboardLayout() : layout
 
   return (
-    <div className={editing ? 'space-y-7 pb-20' : 'space-y-7'}>
+    <div className={editing ? 'space-y-7 pb-28' : 'space-y-7'}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-1.5" data-tour="dashboard-greeting">
           <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">{greeting.date}</p>
@@ -513,7 +529,7 @@ export default function DashboardPage() {
           variant={editing ? 'default' : 'outline'}
           size="sm"
           className="gap-2 self-start sm:self-auto"
-          onClick={() => setEditing((v) => !v)}
+          onClick={() => (editing ? finishEditing() : setEditing(true))}
           aria-pressed={editing}
           disabled={!userId || tourActive}
         >
@@ -522,7 +538,7 @@ export default function DashboardPage() {
         </Button>
       </div>
 
-      <DashboardGrid layout={shownLayout} editing={editing} blocks={blocks} onChange={changeLayout} />
+      <DashboardGrid layout={shownLayout} editing={editing} blocks={blocks} onChange={changeLayout} onAdd={openAdd} />
 
       <AnimatePresence>
         {editing ? (
@@ -532,9 +548,19 @@ export default function DashboardPage() {
             onChange={changeLayout}
             onReset={() => userId && resetLayout(userId)}
             onDone={finishEditing}
+            onAdd={openAdd}
+            addOpen={addOpen}
           />
         ) : null}
       </AnimatePresence>
+
+      <AddBlockSheet
+        open={editing && addOpen}
+        onOpenChange={setAddOpen}
+        layout={layout}
+        blocks={blocks}
+        onChange={changeLayout}
+      />
     </div>
   )
 }

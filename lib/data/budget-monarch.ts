@@ -182,6 +182,35 @@ export function metricActual(metric: BudgetLineMetric, transactions: Transaction
   }
 }
 
+export type BudgetProgressLine = {
+  id: string
+  name: string
+  budgeted: number
+  actual: number
+  /** Fração do orçado já gasta (1 = no limite). */
+  share: number
+}
+
+/**
+ * Despesas com valor orçado no mês e quanto já foi gasto de cada uma, da mais apertada
+ * para a mais folgada. Linhas sem valor orçado ficam de fora (nada é estimado).
+ */
+export function budgetProgress(
+  overrides: Record<string, number>,
+  transactions: Transaction[],
+  ref: Date,
+): BudgetProgressLine[] {
+  return BUDGET_TEMPLATE.flatMap((g) => g.lines)
+    .flatMap((line) => {
+      if (line.metric.type !== 'expense_sum') return []
+      const budgeted = overrides[line.id] ?? line.defaultBudgeted
+      if (!Number.isFinite(budgeted) || budgeted <= 0) return []
+      const actual = metricActual(line.metric, transactions, ref)
+      return [{ id: line.id, name: line.name, budgeted, actual, share: actual / budgeted }]
+    })
+    .sort((a, b) => b.share - a.share)
+}
+
 export function aggregateGroupLines(
   lines: { budgeted: number; actual: number }[],
 ): { budgeted: number; actual: number; remaining: number } {
