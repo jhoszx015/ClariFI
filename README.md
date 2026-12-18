@@ -50,13 +50,21 @@ Sem a chave, o app funciona normalmente e o assistente mostra "em configuração
 
 ## Navegação
 
-O menu lateral tem três grupos: **Principal** (Painel, Transações, Orçamento), **Seu dinheiro** (Patrimônio, Cartão de crédito, Metas e, com o modo casal/família ligado, Finanças em conjunto) e **Comportamento** (Diagnóstico, Recomendações). O Assistente de IA fica no botão flutuante; Perfil e Preferências, no menu da conta. Rotas antigas (`/dashboard/contas`, `/investimentos`, `/controle`, `/conexao-bancaria`, `/planejamento`) redirecionam para o lugar novo.
+O menu lateral tem três grupos: **Principal** (Painel, Transações, Orçamento), **Seu dinheiro** (Patrimônio, Cartão de crédito, Metas e, com o modo casal/família ligado, Finanças em conjunto) e **Comportamento** (Diagnóstico, Recomendações, Jornada). O Assistente de IA fica no botão flutuante; Perfil e Preferências, no menu da conta. Rotas antigas (`/dashboard/contas`, `/investimentos`, `/controle`, `/conexao-bancaria`, `/planejamento`) redirecionam para o lugar novo.
 
 Cada grupo abre e fecha pelo título. No computador, o botão no canto do cabeçalho (ou **Ctrl/⌘ + B**) recolhe o menu só nos ícones, com o nome de cada item ao passar o mouse. As duas escolhas ficam salvas neste navegador (`clarifi-sidebar`). No celular o mesmo botão abre o menu, que se fecha ao escolher uma página.
 
 **Editar painel** deixa montar o painel inicial. O bloco inteiro é a área de arrasto (no celular, segure um instante antes de arrastar, ou use as setas ↑↓ do bloco). Com espaço para 6 colunas, as bordas laterais mudam a largura com encaixe em 1/3, 1/2, 2/3 e inteira; o gráfico da "Visão do mês" tem três alturas. "Adicionar bloco" mostra uma prévia real dos blocos fora do painel, incluindo três opcionais (Orçamento do mês, Cartão de crédito e Investimentos), que resumem telas existentes só com dados registrados. Pelo teclado: setas movem, Shift + ←/→ muda a largura, Shift + ↑/↓ a altura e Delete tira o bloco. O layout fica salvo por conta neste navegador (`clarifi-dashboard-layout`, versão 2); layouts salvos no formato anterior são convertidos sem mudar a aparência.
 
 **Tutorial.** Depois do cadastro e da animação de boas-vindas, o painel abre um giro de cinco passos com destaque no elemento de cada um: menu, atalhos, Visão do mês (onde a pessoa troca o gráfico para seguir adiante), Editar painel e Assistente. Dá para avançar, voltar e pular (também com ← →, Esc). Concluído ou pulado, não aparece de novo ao entrar; para rever, **Perfil → Preferências → Rever tutorial**. No celular, o primeiro passo aponta para o botão que abre o menu. A marca de "visto" fica na conta (`dashboardTourCompleted`), separada da de boas-vindas (`onboardingCompleted`).
+
+## Jornada (simulação)
+
+Jogo de decisões em `/dashboard/jornada`. A pessoa escolhe um objetivo (de R$ 2.000 a R$ 15.000) e o prazo acompanha o valor (6 meses para R$ 2.000, 12 para R$ 10.000, 16 para R$ 15.000). Cada rodada é um mês: o salário do personagem entra e os custos fixos saem; duas cartas pedem uma decisão (tentações, imprevistos, oportunidades, compromissos, mercado); a sobra vai para o cartão, a reserva ou os investimentos; no fechamento entram juros e rendimentos. Ganha quem chega ao objetivo (patrimônio líquido, com parcelas futuras descontadas) dentro do prazo; três meses seguidos no cheque especial encerram a jornada. No fim vem um relatório com o que deu certo, onde escorregou e as conquistas.
+
+- **Tudo é fictício e fica separado**: personagem, preços, juros e rendimentos são da simulação. A partida fica na chave `clarifi-jornada`, por conta, e não entra em transações, painel, recomendações nem no Assistente. Encerrar a conta apaga também as partidas.
+- **Regras previsíveis** (`lib/jornada/engine.ts`): o sorteio usa uma semente; a mesma semente com as mesmas escolhas dá sempre o mesmo resultado. As cartas ficam em `lib/jornada/cards.ts`, como dados.
+- **Equilíbrio testado** (`lib/jornada/engine.test.ts`): estratégias simuladas em centenas de partidas por objetivo. Quem faz as escolhas cuidadosas chega em pelo menos 95% delas; quem acerta 85% das cartas, em 65% a 95%; quem escolhe por impulso, em no máximo 5%. O teste também confere que o patrimônio final é sempre o inicial mais entradas menos saídas.
 
 ## Saldo e patrimônio
 
@@ -91,6 +99,7 @@ Em **Importar extrato** (`/dashboard/importar`, a partir de Transações ou de u
 | --- | --- |
 | Transações, recorrências, metas, patrimônio, orçamento, cartão, diagnóstico | funcionam com dados digitados pelo usuário |
 | Recomendações e alertas | regras calculadas sobre os dados do usuário |
+| Jornada | simulação educativa com valores fictícios, separada dos dados do usuário |
 | Sinal de possível impulso | detector com histórico mínimo e explicação de cada fator (ver abaixo) |
 | Análise do mês com IA (Recomendações) | opcional; envia só um resumo agregado, com consentimento a cada envio |
 | Assistente de IA | funciona quando `ANTHROPIC_API_KEY` está configurada; não recebe os dados da conta |

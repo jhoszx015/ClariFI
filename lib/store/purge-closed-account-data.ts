@@ -7,6 +7,7 @@ import {
   getFinancePersistKey,
   removeFinanceStorageForUser,
 } from '@/lib/store/finance-user-persist'
+import { useJornadaStore } from '@/lib/store/jornada-store'
 
 /**
  * Apaga todos os dados locais de um usuário que encerrou a conta.
@@ -23,4 +24,5 @@ export function purgeAllLocalDataForClosedAccount(userId: string): void {
 
   localStorage.removeItem(getQuickActionsStorageKey(userId))
   localStorage.removeItem(QUICK_ACTIONS_STORAGE_KEY)
+  useJornadaStore.getState().removeUser(userId)
 }

@@ -9,6 +9,7 @@ import {
   Users,
   PieChart,
   CreditCard,
+  Route,
 } from 'lucide-react'
 
 export type SidebarNavBehavior = 'link' | 'open-ai-assistant'
@@ -64,6 +65,7 @@ export const DASHBOARD_SIDEBAR_MENU: SidebarNavGroupDef[] = [
     items: [
       { title: 'Diagnóstico', href: '/dashboard/diagnostico', icon: Brain },
       { title: 'Recomendações', href: '/dashboard/coach', icon: Sparkles },
+      { title: 'Jornada', href: '/dashboard/jornada', icon: Route },
     ],
   },
 ]

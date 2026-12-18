@@ -24,6 +24,7 @@ const DESCRIPTION_BY_HREF: Record<string, string> = {
   '/dashboard/metas': 'Objetivos e progresso',
   '/dashboard/diagnostico': 'Seu perfil financeiro',
   '/dashboard/coach': 'Sugestões a partir dos seus dados',
+  '/dashboard/jornada': 'Jogo de decisões com dinheiro fictício',
 }
 
 const ACCENT_BY_HREF: Record<string, string> = {
@@ -35,6 +36,7 @@ const ACCENT_BY_HREF: Record<string, string> = {
   '/dashboard/metas': 'text-rose-500',
   '/dashboard/diagnostico': 'text-violet-600',
   '/dashboard/coach': 'text-violet-500',
+  '/dashboard/jornada': 'text-amber-600',
 }
 
 function navItemToCatalogEntry(item: SidebarNavItemDef): DashboardQuickActionCatalogEntry {
